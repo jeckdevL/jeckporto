@@ -1,0 +1,323 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-background: #050505;
+  --color-surface: #111111;
+  --color-primary: #f5f5f5;
+  --color-accent: #ffffff;
+  --color-text-main: #f8fafc;
+  --font-display: "Outfit", sans-serif;
+  --font-body: "Inter", sans-serif;
+}
+
+:root {
+  font-family: var(--font-body);
+  color: var(--color-text-main);
+  background: var(--color-background);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  overflow-x: hidden;
+}
+
+/* Keep section transitions and the footer visually separated. */
+main > section {
+  isolation: isolate;
+}
+
+footer {
+  margin-top: 1rem;
+}
+
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+::selection {
+  background: #f5f5f5;
+  color: #050505;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050505;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #555555;
+  border-radius: 20px;
+}
+
+.gradient-text {
+  background: linear-gradient(120deg, #ffffff, #a3a3a3, #ffffff);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 18px rgb(255 255 255 / 24%));
+}
+
+.glass {
+  background: rgba(15, 15, 15, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 28px rgba(255, 255, 255, 0.04);
+}
+
+/* Left-to-right typewriter treatment. The measured layer reserves the final
+   width so the caret and underline never cause layout shift. */
+.text-scramble {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+}
+
+.text-scramble__measure,
+.text-scramble__content {
+  white-space: pre-wrap;
+}
+
+.text-scramble__measure {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.text-scramble__content {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 1;
+}
+
+.text-scramble__underline {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: -0.18em;
+  left: 0;
+  height: 1px;
+  max-width: 100%;
+  background: linear-gradient(90deg, rgb(165 243 252 / 90%), rgb(255 255 255 / 70%));
+  box-shadow: 0 0 8px rgb(165 243 252 / 45%);
+  transform-origin: left center;
+  transition: width 80ms linear, opacity 220ms ease;
+}
+
+.text-scramble__underline.is-finished {
+  opacity: 0.62;
+  box-shadow: none;
+}
+
+.text-scramble__caret {
+  position: absolute;
+  z-index: 3;
+  top: 0.08em;
+  width: 1px;
+  height: 0.9em;
+  background: rgb(165 243 252 / 95%);
+  box-shadow: 0 0 7px rgb(165 243 252 / 80%);
+  transform: translateX(-0.5px);
+  transition: left 80ms linear, opacity 240ms ease;
+  animation: text-scramble-caret-blink 0.85s steps(1, end) infinite;
+}
+
+.text-scramble__caret.is-finished {
+  opacity: 0;
+  animation: none;
+}
+
+@keyframes text-scramble-caret-blink {
+  50% { opacity: 0.2; }
+}
+
+/* Marquee */
+.marquee {
+  min-height: 3.5rem;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 1.25rem;
+  padding-block: 0.75rem;
+  animation: marquee 42s linear infinite;
+  will-change: transform;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Spotlight mengikuti kursor */
+.spotlight-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    340px circle at var(--spot-x, 50%) var(--spot-y, 0%),
+    rgb(255 255 255 / 10%),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.spotlight-card:hover::after {
+  opacity: 1;
+}
+
+/* 3D Holographic Tilt Card sheen & border shimmer */
+.tilt-holo-card {
+  will-change: transform;
+}
+
+.holo-sheen {
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(255, 255, 255, 0.12),
+    rgba(165, 243, 252, 0.05) 38%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  mix-blend-mode: screen;
+}
+
+.tilt-holo-card:hover .holo-sheen {
+  opacity: 1;
+}
+
+.tilt-depth-sm {
+  transform: translateZ(14px);
+}
+
+.tilt-depth-md {
+  transform: translateZ(24px);
+}
+
+/* Button shockwave & light sweep */
+@keyframes btn-ripple-expand {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(3.2);
+    opacity: 0;
+  }
+}
+
+.btn-shockwave-ring {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(165, 243, 252, 0.85);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.25), transparent 70%);
+  pointer-events: none;
+  animation: btn-ripple-expand 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cyber-pulse-ring {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.45;
+  }
+  70% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.cyber-ring-pulse {
+  animation: cyber-pulse-ring 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes eq-bar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.sound-bar {
+  transform-origin: bottom;
+  animation: eq-bar 0.85s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+
+  .marquee-track {
+    animation: none !important;
+  }
+
+  .tilt-depth-sm,
+  .tilt-depth-md {
+    transform: none !important;
+  }
+}
+
+/* Konami Code Easter Egg Animation */
+@keyframes rainbow {
+  0% { filter: hue-rotate(0deg); }
+  25% { filter: hue-rotate(90deg); }
+  50% { filter: hue-rotate(180deg); }
+  75% { filter: hue-rotate(270deg); }
+  100% { filter: hue-rotate(360deg); }
+}
