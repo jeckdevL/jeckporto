@@ -2,6 +2,8 @@
 
 > Personal developer portfolio showcasing my background, technical skills, and web development journey.
 
+**Live Demo:** [https://jeckporto.vercel.app/](https://jeckporto.vercel.app/)
+
 Built with React, Vite, and Tailwind CSS, this portfolio features a dark minimalist theme paired with smooth Framer Motion animations, interactive sound effects, and a scroll-synced cursor-drawing effect.
 
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
@@ -26,8 +28,8 @@ Built with React, Vite, and Tailwind CSS, this portfolio features a dark minimal
 ### Installation & Local Development
 
 ```bash
-git clone https://github.com/jeckdevL/mypro.git
-cd mypro
+git clone https://github.com/jeckdevL/jeckporto.git
+cd jeckporto
 npm install
 npm run dev
 ```
@@ -54,8 +56,8 @@ Open `http://localhost:5173` in your browser to view the application.
     │   └── ui/           # Reusable UI components & ContactForm
     ├── data/             # Portfolio profile data (profile.js)
     ├── lib/              # Animation & audio utilities
-    ├── pages/            # Route pages
-    ├── sections/         # Hero, About, Skills, and Contact sections
+    ├── pages/            # Route pages (Home, Games, Block Blast, Ludo)
+    ├── sections/         # Hero, About, Skills, Initiatives, and Contact sections
     ├── App.jsx           # Main router and global effects
     └── main.jsx          # Entry point
 ```
