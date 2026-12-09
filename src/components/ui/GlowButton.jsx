@@ -1,6 +1,7 @@
 import { useRef, useState } from "react"
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react"
 import { portfolioAudio } from "../../lib/portfolioAudio"
+import { useTheme } from "../../context/ThemeContext"
 
 const MAGNET_SPRING = { stiffness: 280, damping: 18, mass: 0.4 }
 
@@ -13,6 +14,7 @@ export default function GlowButton({
   ...props
 }) {
   const reduceMotion = useReducedMotion()
+  const { isLight } = useTheme()
   const btnRef = useRef(null)
   const [ripples, setRipples] = useState([])
 
@@ -31,8 +33,12 @@ export default function GlowButton({
     "group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl px-6 py-3.5 text-sm font-semibold transition-all duration-300 cursor-pointer select-none"
 
   const variantStyles = isOutline
-    ? "border border-white/30 bg-white/[0.04] text-slate-200 hover:bg-white/10 hover:border-white/70 hover:text-white shadow-[0_0_18px_rgba(255,255,255,0.08)] hover:shadow-[0_0_28px_rgba(165,243,252,0.22)]"
-    : "bg-gradient-to-r from-white via-zinc-100 to-zinc-300 text-black shadow-[0_0_26px_rgba(255,255,255,0.28)] hover:shadow-[0_0_42px_rgba(165,243,252,0.45)] hover:brightness-110"
+    ? isLight
+      ? "border border-slate-300 bg-white/85 text-slate-800 shadow-[0_6px_20px_rgba(15,23,42,0.06)] hover:border-sky-600/50 hover:bg-white hover:text-slate-950"
+      : "border border-white/30 bg-white/[0.04] text-slate-200 shadow-[0_0_18px_rgba(255,255,255,0.08)] hover:border-white/70 hover:bg-white/10 hover:text-white hover:shadow-[0_0_28px_rgba(165,243,252,0.22)]"
+    : isLight
+      ? "bg-gradient-to-r from-slate-900 via-slate-800 to-sky-800 text-white shadow-[0_10px_24px_rgba(15,23,42,0.16)] hover:shadow-[0_14px_30px_rgba(2,132,199,0.25)] hover:brightness-105"
+      : "bg-gradient-to-r from-white via-zinc-100 to-zinc-300 text-black shadow-[0_0_26px_rgba(255,255,255,0.28)] hover:shadow-[0_0_42px_rgba(165,243,252,0.45)] hover:brightness-110"
 
   const combinedClassName = `${baseStyles} ${variantStyles} ${className}`
 
@@ -74,7 +80,9 @@ export default function GlowButton({
         <span
           aria-hidden="true"
           data-no-cursor
-          className="pointer-events-none absolute inset-y-0 -left-full w-1/2 -skew-x-24 bg-gradient-to-r from-transparent via-white/45 to-transparent opacity-0 transition-all duration-700 group-hover:left-[145%] group-hover:opacity-100"
+          className={`pointer-events-none absolute inset-y-0 -left-full w-1/2 -skew-x-24 bg-gradient-to-r from-transparent to-transparent opacity-0 transition-all duration-700 group-hover:left-[145%] group-hover:opacity-100 ${
+            isLight ? "via-white/30" : "via-white/45"
+          }`}
         />
       )}
       {ripples.map((r) => (

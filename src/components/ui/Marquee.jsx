@@ -1,4 +1,7 @@
+import { useTheme } from "../../context/ThemeContext"
+
 export default function Marquee({ items, className = "" }) {
+  const { isLight } = useTheme()
   const row = [...items, ...items]
 
   return (
@@ -7,10 +10,18 @@ export default function Marquee({ items, className = "" }) {
         {row.map((item, index) => (
           <span
             key={`${item}-${index}`}
-            className="flex shrink-0 items-center font-display text-sm font-medium tracking-[0.28em] whitespace-nowrap text-slate-500 uppercase md:text-base"
+            className={`flex shrink-0 items-center font-display text-sm font-medium tracking-[0.28em] whitespace-nowrap uppercase transition-colors duration-300 md:text-base ${
+              isLight ? "text-slate-500" : "text-slate-500"
+            }`}
           >
             {item}
-            <span className="mx-5 text-white/20 md:mx-8">✦</span>
+            <span
+              className={`mx-5 transition-colors duration-300 md:mx-8 ${
+                isLight ? "text-slate-950/20" : "text-white/20"
+              }`}
+            >
+              ✦
+            </span>
           </span>
         ))}
       </div>

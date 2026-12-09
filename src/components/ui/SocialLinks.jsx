@@ -1,15 +1,20 @@
 import { Mail } from "lucide-react"
 import { Linkedin, Instagram, Twitter } from "./BrandIcons"
 import Github from "./GithubIcon"
-import { profile } from "../../data/profile"
+import { profile as fallbackProfile } from "../../data/profile"
+import { usePortfolio } from "../../context/PortfolioContext"
+import { useTheme } from "../../context/ThemeContext"
 
 export default function SocialLinks({ className = "", size = 20, showLabels = false }) {
+  const { profile = fallbackProfile } = usePortfolio()
+  const { isLight } = useTheme()
+
   const socials = [
     {
       name: "GitHub",
       url: profile.github,
       icon: Github,
-      color: "hover:text-white",
+      color: isLight ? "hover:text-slate-950" : "hover:text-white",
     },
     {
       name: "LinkedIn",
@@ -27,7 +32,7 @@ export default function SocialLinks({ className = "", size = 20, showLabels = fa
       name: "Email",
       url: `mailto:${profile.email}`,
       icon: Mail,
-      color: "hover:text-accent",
+      color: isLight ? "hover:text-sky-700" : "hover:text-accent",
     },
   ]
 
@@ -55,7 +60,9 @@ export default function SocialLinks({ className = "", size = 20, showLabels = fa
             target={social.name !== "Email" ? "_blank" : undefined}
             rel={social.name !== "Email" ? "noopener noreferrer" : undefined}
             aria-label={social.name}
-            className={`group flex items-center gap-2 text-slate-400 transition-colors ${social.color}`}
+            className={`group flex items-center gap-2 transition-colors ${
+              isLight ? "text-slate-500" : "text-slate-400"
+            } ${social.color}`}
           >
             <Icon size={size} />
             {showLabels && (

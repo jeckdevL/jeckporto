@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 // Historical component name kept for compatibility; rendering is a left-to-right typewriter.
-export default function TextScramble({ text = "", className = "", as: Component = "span", delay = 0, duration = 900, trigger = "inView", hoverRescramble = false, ...props }) {
+export default function TextScramble({ text = "", className = "", as: Component = "span", delay = 0, duration = 900, trigger = "inView", hoverRescramble = false, immediate = false, ...props }) {
   const [display, setDisplay] = useState(text)
   const [progress, setProgress] = useState(text ? 1 : 0)
   const frameRef = useRef(0)
@@ -34,13 +34,13 @@ export default function TextScramble({ text = "", className = "", as: Component 
     cancelAnimationFrame(frameRef.current)
     setDisplay(text)
     setProgress(text ? 1 : 0)
-    if (trigger === "hover") return undefined
+    if (immediate || trigger === "hover") return undefined
     timerRef.current = window.setTimeout(typeText, Math.max(0, delay))
     return () => {
       window.clearTimeout(timerRef.current)
       cancelAnimationFrame(frameRef.current)
     }
-  }, [text, delay, trigger, typeText])
+  }, [text, delay, trigger, typeText, immediate])
 
   useEffect(() => () => {
     window.clearTimeout(timerRef.current)

@@ -1,6 +1,9 @@
-// Synthesized sci-fi UI & atmospheric audio via Web Audio API (no external audio assets required)
+// Synthesized sci-fi UI & atmospheric audio via Web Audio API + BGM track player
 
 const STORAGE_KEY = "jeckdevl_portfolio_sfx"
+const BGM_TRACKS_KEY = "jeckdevl_portfolio_bgm_tracks"
+const BGM_ACTIVE_KEY = "jeckdevl_portfolio_bgm_active"
+const BGM_ENABLED_KEY = "jeckdevl_portfolio_bgm_enabled"
 
 function readInitialEnabled() {
   if (typeof window === "undefined") return true
@@ -21,7 +24,15 @@ class PortfolioSoundEngine {
     this.lastGlitchAt = 0
     this.lastWhooshAt = 0
     this._unlockBound = false
+
+    this.audioEl = null
+    this.bgmEnabled = false
+    this.bgmTracks = []
+    this.activeTrackId = ""
+    this.bgmListeners = new Set()
+
     this._bindAutoUnlock()
+    this._initBgm()
   }
 
   _bindAutoUnlock() {
@@ -222,6 +233,147 @@ class PortfolioSoundEngine {
         delay: idx * 0.055,
       })
     })
+  }
+
+  // --- Background Music (BGM) Controller ---
+
+  _initBgm() {
+    if (typeof window === "undefined") return
+    try {
+      const savedTracks = JSON.parse(window.localStorage.getItem(BGM_TRACKS_KEY) || "[]")
+      this.bgmTracks = Array.isArray(savedTracks) ? savedTracks : []
+      this.activeTrackId =
+        window.localStorage.getItem(BGM_ACTIVE_KEY) || (this.bgmTracks[0]?.id ?? "")
+      this.bgmEnabled = window.localStorage.getItem(BGM_ENABLED_KEY) === "true"
+    } catch {
+      this.bgmTracks = []
+      this.activeTrackId = ""
+      this.bgmEnabled = false
+    }
+
+    this.audioEl = new Audio()
+    this.audioEl.loop = true
+    this.audioEl.volume = 0.35
+
+    const active = this.getActiveTrack()
+    if (active?.url) {
+      this.audioEl.src = active.url
+    }
+  }
+
+  subscribeBgm(fn) {
+    this.bgmListeners.add(fn)
+    return () => this.bgmListeners.delete(fn)
+  }
+
+  _notifyBgm() {
+    const state = this.getBgmState()
+    for (const fn of this.bgmListeners) {
+      fn(state)
+    }
+  }
+
+  getTracks() {
+    return this.bgmTracks
+  }
+
+  getActiveTrack() {
+    return this.bgmTracks.find((t) => t.id === this.activeTrackId) || this.bgmTracks[0] || null
+  }
+
+  getBgmState() {
+    return {
+      enabled: this.bgmEnabled,
+      tracks: this.bgmTracks,
+      activeTrackId: this.activeTrackId,
+      activeTrack: this.getActiveTrack(),
+    }
+  }
+
+  _persistBgm() {
+    if (typeof window === "undefined") return
+    try {
+      window.localStorage.setItem(BGM_TRACKS_KEY, JSON.stringify(this.bgmTracks))
+      window.localStorage.setItem(BGM_ACTIVE_KEY, this.activeTrackId || "")
+      window.localStorage.setItem(BGM_ENABLED_KEY, String(this.bgmEnabled))
+    } catch {
+      // Ignore storage restrictions
+    }
+  }
+
+  addTrack({ title, url }) {
+    const cleanUrl = (url || "").trim()
+    if (!cleanUrl) throw new Error("URL lagu wajib diisi.")
+    const track = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      title: (title || "").trim() || "Untitled Track",
+      url: cleanUrl,
+    }
+    this.bgmTracks = [...this.bgmTracks, track]
+    if (!this.activeTrackId) {
+      this.activeTrackId = track.id
+      if (this.audioEl) this.audioEl.src = track.url
+    }
+    this._persistBgm()
+    this._notifyBgm()
+    return track
+  }
+
+  removeTrack(id) {
+    this.bgmTracks = this.bgmTracks.filter((t) => t.id !== id)
+    if (this.activeTrackId === id) {
+      const next = this.bgmTracks[0] || null
+      this.activeTrackId = next?.id || ""
+      if (this.audioEl) {
+        this.audioEl.pause()
+        this.audioEl.src = next?.url || ""
+        if (this.bgmEnabled && next?.url) {
+          this.audioEl.play().catch(() => {})
+        }
+      }
+    }
+    this._persistBgm()
+    this._notifyBgm()
+  }
+
+  selectTrack(id, { autoPlay = true } = {}) {
+    const found = this.bgmTracks.find((t) => t.id === id)
+    if (!found || !this.audioEl) return
+    this.activeTrackId = found.id
+    this.audioEl.src = found.url
+    this.audioEl.currentTime = 0
+    if (autoPlay) {
+      this.bgmEnabled = true
+      this.audioEl.play().catch(() => {})
+    } else if (this.bgmEnabled) {
+      this.audioEl.play().catch(() => {})
+    }
+    this._persistBgm()
+    this._notifyBgm()
+  }
+
+  setBgmEnabled(next) {
+    this.bgmEnabled = Boolean(next)
+    if (this.audioEl) {
+      if (this.bgmEnabled) {
+        const active = this.getActiveTrack()
+        if (active?.url && this.audioEl.src !== active.url) {
+          this.audioEl.src = active.url
+        }
+        if (this.audioEl.src) {
+          this.audioEl.play().catch(() => {})
+        }
+      } else {
+        this.audioEl.pause()
+      }
+    }
+    this._persistBgm()
+    this._notifyBgm()
+  }
+
+  toggleBgm() {
+    this.setBgmEnabled(!this.bgmEnabled)
+    return this.bgmEnabled
   }
 }
 

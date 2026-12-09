@@ -73,32 +73,8 @@ export const profile = {
     },
   ],
 
-  projects: [
-    {
-      number: "01",
-      title: "Block Blast",
-      description: "Permainan puzzle berbasis web dengan sistem skor, animasi, dan pengalaman bermain responsif.",
-      tech: ["React", "Vite", "JavaScript"],
-    },
-    {
-      number: "02",
-      title: "Ludo Multiplayer",
-      description: "Implementasi permainan Ludo interaktif dengan mode bot, aturan permainan, dan penyimpanan progres.",
-      tech: ["React", "Motion", "Game Logic"],
-    },
-    {
-      number: "03",
-      title: "Full-Stack Web Systems",
-      description: "Platform web dengan autentikasi, CRUD, integrasi API, dan pengelolaan basis data untuk kebutuhan nyata.",
-      tech: ["PHP", "Laravel", "MySQL"],
-    },
-    {
-      number: "04",
-      title: "Linux & Network Lab",
-      description: "Eksperimen administrasi Linux, konfigurasi jaringan, dan automation untuk sistem yang lebih rapi dan aman.",
-      tech: ["Linux", "Networking", "Python"],
-    },
-  ],
+  // Projects are loaded exclusively from Supabase.
+  projects: [],
 
   initiative: {
     name: "jeckdevl Studio",

@@ -1,10 +1,17 @@
 import { useEffect, useState } from "react"
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom"
+import { PortfolioProvider } from "./context/PortfolioContext"
+import { AdminAuthProvider } from "./context/AdminAuthContext"
+import { ThemeProvider, useTheme } from "./context/ThemeContext"
+import ProtectedRoute from "./components/auth/ProtectedRoute"
+import Login from "./pages/Login"
+import Admin from "./pages/Admin"
 import { AnimatePresence, motion } from "motion/react"
 import Navbar from "./components/layout/Navbar"
 import Footer from "./components/layout/Footer"
 import CosmicParticles from "./components/ui/CosmicParticles"
 import Home from "./pages/Home"
+import Projects from "./pages/Projects"
 import Games from "./pages/Games"
 import BlockBlast from "./pages/games/BlockBlast"
 import Ludo from "./pages/games/Ludo"
@@ -24,9 +31,29 @@ function ScrollToTop() {
 
 function GlobalFX() {
   const { pathname } = useLocation()
-  // Skip global particle overlay inside active mini-game canvases to keep gameplay 100% crisp
   if (pathname.startsWith("/games/")) return null
   return <CosmicParticles />
+}
+
+function AppChrome({ children }) {
+  const { pathname } = useLocation()
+  const { isLight } = useTheme()
+  const isAdminRoute = pathname === "/login" || pathname === "/admin"
+
+  return (
+    <div
+      className={`relative min-h-screen overflow-x-clip transition-colors duration-500 ${
+        isLight
+          ? "bg-[#f6f7f9] text-slate-900"
+          : "bg-background text-text-main"
+      }`}
+    >
+      <GlobalFX />
+      {!isAdminRoute && <Navbar />}
+      <div className="relative z-10">{children}</div>
+      {!isAdminRoute && <Footer />}
+    </div>
+  )
 }
 
 function App() {
@@ -73,7 +100,6 @@ function App() {
 
     console.log("%c" + message, styles)
 
-    // Bonus: Konami code easter egg
     let konamiCode = []
     const konamiSequence = [
       "ArrowUp",
@@ -95,19 +121,9 @@ function App() {
       konamiCode = konamiCode.slice(-10)
 
       if (konamiCode.join(",").toLowerCase() === konamiSequence.join(",").toLowerCase()) {
-        console.log(
-          "%c🎮 KONAMI CODE ACTIVATED! 🎮",
-          "color: #00ff00; font-size: 24px; font-weight: bold; text-shadow: 2px 2px 4px #000;"
-        )
-        console.log(
-          "%cYou found the secret! Here's a virtual high-five ✋",
-          "color: #ffffff; font-size: 16px;"
-        )
-
         portfolioAudio.powerUp()
         setOverdrive(true)
 
-        // Mega shockwave bursts
         window.dispatchEvent(
           new CustomEvent("jeckdevl:shockwave", { detail: { mega: true } })
         )
@@ -136,33 +152,44 @@ function App() {
 
   return (
     <BrowserRouter>
-      <ScrollToTop />
-      <div className="min-h-screen overflow-x-hidden bg-background text-text-main">
-        <GlobalFX />
-        <Navbar />
+      <ThemeProvider>
+        <AdminAuthProvider>
+          <PortfolioProvider>
+            <ScrollToTop />
+            <AppChrome>
+              <AnimatePresence>
+                {overdrive && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -24, scale: 0.9 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -20, scale: 0.95 }}
+                    className="pointer-events-none fixed top-24 left-1/2 z-[60] -translate-x-1/2 rounded-full border border-cyan-200/60 bg-black/80 px-5 py-2 text-xs font-bold tracking-[0.25em] text-cyan-200 uppercase shadow-[0_0_30px_rgba(165,243,252,0.5)]"
+                  >
+                    ⚡ Overdrive Mode Activated ⚡
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-        <AnimatePresence>
-          {overdrive && (
-            <motion.div
-              initial={{ opacity: 0, y: -24, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -20, scale: 0.95 }}
-              className="pointer-events-none fixed top-24 left-1/2 z-[60] -translate-x-1/2 rounded-full border border-cyan-200/60 bg-black/80 px-5 py-2 text-xs font-bold tracking-[0.25em] text-cyan-200 uppercase shadow-[0_0_30px_rgba(165,243,252,0.5)]"
-            >
-              ⚡ Overdrive Mode Activated ⚡
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/games" element={<Games />} />
-          <Route path="/games/block-blast" element={<BlockBlast />} />
-          <Route path="/games/ludo" element={<Ludo />} />
-        </Routes>
-
-        <Footer />
-      </div>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/projects" element={<Projects />} />
+                <Route path="/games" element={<Games />} />
+                <Route path="/games/block-blast" element={<BlockBlast />} />
+                <Route path="/games/ludo" element={<Ludo />} />
+                <Route path="/login" element={<Login />} />
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute>
+                      <Admin />
+                    </ProtectedRoute>
+                  }
+                />
+              </Routes>
+            </AppChrome>
+          </PortfolioProvider>
+        </AdminAuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   )
 }
