@@ -1,28 +1,3 @@
-/**
- * cursorDraw — "the team draws the website" scroll animation.
- *
- * Beberapa kursor kolaborator (Figma style) menggambar ulang setiap detail
- * halaman — frame kartu, gambar/video, ikon, chip, garis pemisah, dan setiap
- * baris teks — mengikuti posisi scroll:
- *
- * - saat halaman dibuka, elemen yang terlihat langsung "digambar" otomatis,
- * - saat scroll ke bawah, kursor menggambar elemen yang masuk layar,
- * - saat scroll ke atas, gambar TIDAK dihapus ulang; elemen yang sedang
- *   digambar hanya diselesaikan cepat lalu tetap tampil.
- *
- * Prinsip desain:
- * - TIDAK mengubah layout, ukuran, posisi, atau struktur DOM halaman.
- *   Elemen hanya diberi `clip-path` sementara (tidak memicu reflow) dan
- *   overlay kursor/ink dibuat di layer terpisah (pointer-events: none).
- * - Tinta (ink) berada di SVG berkoordinat dokumen, jadi tidak ikut
- *   dihitung ulang saat scroll — hanya stroke-dashoffset yang berubah.
- * - Geometri elemen diukur langsung dari DOM (rect + Range.getClientRects),
- *   sehingga bentuk yang digambar benar-benar bentuk asli elemen.
- * - Kursor "menempel" pada elemen yang sedang digambar (sticky assignment)
- *   supaya tidak melompat ke elemen lain.
- * - Menghormati `prefers-reduced-motion`; teardown selalu memulihkan elemen.
- */
-
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 const TEXT_TAGS = new Set([
@@ -30,13 +5,9 @@ const TEXT_TAGS = new Set([
   "P", "LI", "DT", "DD", "BLOCKQUOTE", "FIGCAPTION", "LABEL", "TH", "TD",
 ]);
 
-const MEDIA_TAGS = new Set(["IMG", "VIDEO", "CANVAS", "IFRAME"]);
-
 export const DEFAULT_CONFIG = {
-  // Area yang dipindai untuk objek gambar
   rootSelector: "main, footer",
 
-  // Elemen yang tidak boleh disentuh
   excludeSelector: [
     "header",
     "nav",
@@ -52,47 +23,30 @@ export const DEFAULT_CONFIG = {
     ".cd-draw-stage *",
   ].join(", "),
 
-  // Tampilan tinta (putih, senada dengan kursor)
   inkColor: "rgba(255, 255, 255, 0.66)",
   inkWidth: 1.25,
-  // Kosong = semua tinta memakai inkColor. Isi array ini kalau ingin
-  // tinta berwarna selang-seling.
   inkPalette: [],
 
-  // Satu kursor menghindari label berlapis dan tetap ringan saat scroll.
   cursors: [{ name: "jeckdevl", color: "#a5f3fc", textColor: "#050505" }],
 
-  // Intro saat halaman dibuka
-  bootDelay: 260,
-  bootStagger: 100,
-  bootDuration: 820,
+  // Tempo pengetikan & gambar dibuat lebih santai (tidak terlalu cepat)
+  bootDelay: 280,
+  bootStagger: 165,
+  bootDuration: 1550,
 
-  // Pemetaan scroll -> progres gambar
-  entryViewport: 0.94, // progres 0 saat puncak elemen di 94% tinggi layar
-  finishViewport: 0.46, // progres 1 saat puncak elemen di 46% tinggi layar
+  entryViewport: 0.94,
+  finishViewport: 0.42,
 
-  // Urutan gambar: frame dulu, detail isinya menyusul
-  boxProfile: [0, 0.6],
   lineProfile: [0, 0.5],
-  textProfile: [0.32, 1],
+  textProfile: [0.28, 1],
 
-  // Saat scroll ke atas, elemen setengah jadi diselesaikan secepat ini (ms)
-  finishDuration: 320,
-  // Jeda singkat sebelum kursor pindah ke elemen berikutnya (ms)
-  cursorIdle: 150,
+  finishDuration: 520,
+  cursorIdle: 180,
 
-  // Responsif: di layar kecil jumlah kursor dibatasi supaya tetap ringan
   compactMaxCursors: 3,
   compactWidth: 640,
   compactHeight: 420,
 
-  // Ukuran minimum / maksimum objek yang digambar
-  minBoxArea: 620,
-  maxBoxHeightRatio: 2.4,
-  maxBoxWidthRatio: 2.6,
-
-  // Seberapa sering geometri teks diukur ulang saat sedang digambar
-  // (menyusul animasi masuk bawaan halaman)
   remeasureInterval: 150,
 };
 
@@ -109,35 +63,6 @@ function round(value) {
   return Math.round(value * 100) / 100;
 }
 
-function hasVisibleColor(value) {
-  if (!value || value === "transparent") return false;
-  // rgba(..., 0) / rgba(..., 0.0) dianggap transparan
-  return !/rgba?\([^)]*,\s*0(\.0+)?\s*\)$/.test(value);
-}
-
-function roundedRectPath(x, y, width, height, radius) {
-  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
-  if (r <= 0.5) {
-    return `M${round(x)} ${round(y)}H${round(x + width)}V${round(y + height)}H${round(x)}Z`;
-  }
-  return [
-    `M${round(x + r)} ${round(y)}`,
-    `H${round(x + width - r)}`,
-    `A${round(r)} ${round(r)} 0 0 1 ${round(x + width)} ${round(y + r)}`,
-    `V${round(y + height - r)}`,
-    `A${round(r)} ${round(r)} 0 0 1 ${round(x + width - r)} ${round(y + height)}`,
-    `H${round(x + r)}`,
-    `A${round(r)} ${round(r)} 0 0 1 ${round(x)} ${round(y + height - r)}`,
-    `V${round(y + r)}`,
-    `A${round(r)} ${round(r)} 0 0 1 ${round(x + r)} ${round(y)}`,
-    "Z",
-  ].join("");
-}
-
-/**
- * Ukur setiap baris teks nyata dari DOM memakai Range,
- * lalu ubah ke koordinat lokal elemen.
- */
 function measureTextLines(el, box) {
   let rects = [];
   try {
@@ -188,11 +113,6 @@ function measureTextLines(el, box) {
   }));
 }
 
-/**
- * Ukur batas kanan setiap karakter per baris (dalam pecahan 0..1 dari lebar
- * baris). Dipakai untuk efek "diketik": tiap huruf muncul utuh satu per satu.
- * Hasil null kalau terlalu mahal / tidak bisa diukur.
- */
 function measureGlyphEdges(el, maxChars = 420) {
   if ((el.textContent || "").length > maxChars) return null;
 
@@ -260,14 +180,8 @@ function measureGlyphEdges(el, maxChars = 420) {
     });
 }
 
-/**
- * Mulai animasi kursor menggambar halaman.
- * @param {Partial<typeof DEFAULT_CONFIG>} userConfig
- * @returns {() => void} fungsi teardown
- */
 export function initCursorDraw(userConfig = {}) {
-  // Explicit opt-out is still supported, while the default remains active.
-  if (userConfig.enabled === false) return () => {}
+  if (userConfig.enabled === false) return () => {};
   if (typeof window === "undefined" || typeof document === "undefined") {
     return () => {};
   }
@@ -279,7 +193,6 @@ export function initCursorDraw(userConfig = {}) {
 
   if (mediaQuery && mediaQuery.matches) return () => {};
 
-  // Amankan dari double-init (mis. React StrictMode)
   if (typeof window.__cursorDrawTeardown === "function") {
     try {
       window.__cursorDrawTeardown();
@@ -291,10 +204,6 @@ export function initCursorDraw(userConfig = {}) {
   const config = { ...DEFAULT_CONFIG, ...userConfig };
   const doc = document;
   const root = doc.documentElement;
-
-  /* ------------------------------------------------------------------ */
-  /* Overlay: layer tinta + kursor                                      */
-  /* ------------------------------------------------------------------ */
 
   const stage = doc.createElement("div");
   stage.className = "cd-draw-stage";
@@ -339,11 +248,6 @@ export function initCursorDraw(userConfig = {}) {
 
   doc.body.appendChild(stage);
 
-  /* ------------------------------------------------------------------ */
-  /* State                                                              */
-  /* ------------------------------------------------------------------ */
-
-  /** @type {Array<ReturnType<typeof createItem>>} */
   let items = [];
   const itemMap = new Map();
 
@@ -356,10 +260,6 @@ export function initCursorDraw(userConfig = {}) {
   let settleTimer = 0;
   let scrollCheck = 0;
   let lastViewportWidth = window.innerWidth;
-
-  /* ------------------------------------------------------------------ */
-  /* Geometri & klasifikasi                                             */
-  /* ------------------------------------------------------------------ */
 
   function classify(el) {
     if (el.ownerSVGElement) return null;
@@ -377,17 +277,6 @@ export function initCursorDraw(userConfig = {}) {
     const rect = el.getBoundingClientRect();
     if (rect.width < 5 || rect.height < 3) return null;
 
-    const viewportHeight = window.innerHeight;
-    const viewportWidth = window.innerWidth;
-    const isSvg = tag.toLowerCase() === "svg";
-
-    // Gambar, video, ikon, iframe
-    if (MEDIA_TAGS.has(tag) || isSvg) {
-      if (rect.width < 12 || rect.height < 12) return null;
-      return { kind: "media", clip: !isSvg };
-    }
-
-    // Section tidak digambar sebagai frame raksasa; hanya garis atasnya
     if (tag === "SECTION") {
       if (toPx(style.borderTopWidth) >= 0.5) {
         return { kind: "line", side: "top", thickness: toPx(style.borderTopWidth) };
@@ -396,7 +285,6 @@ export function initCursorDraw(userConfig = {}) {
     }
 
     if (tag === "MAIN" || tag === "HEADER" || tag === "NAV") return null;
-
     if (tag === "HR") return { kind: "line", side: "center", thickness: 1 };
 
     const borders = [
@@ -406,42 +294,22 @@ export function initCursorDraw(userConfig = {}) {
       toPx(style.borderLeftWidth),
     ];
     const borderSides = borders.filter((width) => width > 0).length;
-    const rawRadius = toPx(style.borderTopLeftRadius);
-    const radius = Math.min(
-      rawRadius,
-      rect.width / 2,
-      rect.height / 2
-    );
+    const radius = toPx(style.borderTopLeftRadius);
     const hasBackground =
-      hasVisibleColor(style.backgroundColor) ||
-      (style.backgroundImage && style.backgroundImage !== "none");
-    const hasShadow = style.boxShadow && style.boxShadow !== "none";
+      style.backgroundColor &&
+      style.backgroundColor !== "transparent" &&
+      !/rgba?\([^)]*,\s*0(\.0+)?\s*\)$/.test(style.backgroundColor);
     const inline = style.display === "inline";
 
-    // Garis tunggal (pemisah, border-top section, dsb.)
     if (borderSides === 1 && radius <= 0.5 && !hasBackground) {
       const side =
         borders[0] > 0 ? "top" : borders[1] > 0 ? "right" : borders[2] > 0 ? "bottom" : "left";
       return { kind: "line", side, thickness: borders.find((width) => width > 0) };
     }
 
-    const hasBoxLook = borderSides >= 2 || radius > 0.5 || hasBackground || hasShadow;
-    const area = rect.width * rect.height;
-    const withinLimits =
-      rect.height <= viewportHeight * config.maxBoxHeightRatio &&
-      rect.width <= viewportWidth * config.maxBoxWidthRatio;
-
-    // Jangan clip bentuk oval/lingkaran atau avatar profil karena clip linear merusak lengkungan
-    const isPillOrCircle = rawRadius >= Math.min(rect.width, rect.height) * 0.45;
-
-    if (hasBoxLook && !inline && withinLimits && area >= config.minBoxArea) {
-      return { kind: "box", radius, clip: !isPillOrCircle };
-    }
-
-    // Teks: H1-H6, paragraf, list, dsb.
     if (TEXT_TAGS.has(tag) && !inline && (el.textContent || "").trim().length > 0) {
       const fontSize = toPx(style.fontSize) || 16;
-      return { kind: "text", glyphStep: Math.max(5, Math.min(12, fontSize * 0.52)) };
+      return { kind: "text", glyphStep: Math.max(4, Math.min(9, fontSize * 0.42)) };
     }
 
     return null;
@@ -455,8 +323,6 @@ export function initCursorDraw(userConfig = {}) {
     let start = top - viewportHeight * config.entryViewport;
     let end = top - viewportHeight * config.finishViewport;
 
-    // Elemen di dasar halaman tidak punya ruang scroll yang cukup:
-    // geser rentangnya agar tetap selesai tepat di akhir halaman.
     if (end > maxScroll) {
       const shift = end - maxScroll;
       start -= shift;
@@ -469,44 +335,31 @@ export function initCursorDraw(userConfig = {}) {
     item.endScroll = end;
   }
 
-  function buildPathData(item) {
+  function buildLinePathData(item) {
     const { left, top, width, height } = item.doc;
+    const thickness = Math.max(1, item.thickness || 1);
 
-    if (item.kind === "text") {
-      return item.lines
-        .map(
-          (line) =>
-            `M${round(left + line.x)} ${round(top + line.y - 2)}H${round(left + line.x + line.w)}`
-        )
-        .join("");
-    }
-
-    if (item.kind === "line") {
-      const thickness = Math.max(1, item.thickness || 1);
-      if (item.side === "top") {
-        const y = top + thickness / 2;
-        return `M${round(left)} ${round(y)}H${round(left + width)}`;
-      }
-      if (item.side === "bottom") {
-        const y = top + height - thickness / 2;
-        return `M${round(left)} ${round(y)}H${round(left + width)}`;
-      }
-      if (item.side === "left") {
-        const x = left + thickness / 2;
-        return `M${round(x)} ${round(top)}V${round(top + height)}`;
-      }
-      if (item.side === "right") {
-        const x = left + width - thickness / 2;
-        return `M${round(x)} ${round(top)}V${round(top + height)}`;
-      }
-      const y = top + height / 2;
+    if (item.side === "top") {
+      const y = top + thickness / 2;
       return `M${round(left)} ${round(y)}H${round(left + width)}`;
     }
+    if (item.side === "bottom") {
+      const y = top + height - thickness / 2;
+      return `M${round(left)} ${round(y)}H${round(left + width)}`;
+    }
+    if (item.side === "left") {
+      const x = left + thickness / 2;
+      return `M${round(x)} ${round(top)}V${round(top + height)}`;
+    }
+    if (item.side === "right") {
+      const x = left + width - thickness / 2;
+      return `M${round(x)} ${round(top)}V${round(top + height)}`;
+    }
 
-    return roundedRectPath(left, top, width, height, item.radius);
+    const y = top + height / 2;
+    return `M${round(left)} ${round(y)}H${round(left + width)}`;
   }
 
-  /** Jangan pernah biarkan elemen tetap ter-clip kalau pengukurannya gagal. */
   function disableItem(item) {
     item.disabled = true;
     item.el.style.clipPath = "";
@@ -521,7 +374,6 @@ export function initCursorDraw(userConfig = {}) {
 
   function measureItem(item) {
     const el = item.el;
-
     if (!el.isConnected || item.disabled) return false;
 
     try {
@@ -565,16 +417,11 @@ export function initCursorDraw(userConfig = {}) {
         }
         item.totalW = total || 1;
 
-        // Satu path per baris: stroke-dashoffset di-reset per subpath oleh
-        // browser, jadi tinta tiap baris perlu elemennya sendiri agar
-        // baris ter-reveal berurutan seperti sedang ditulis.
         const canReuseInk =
           item.lineInk.length === item.lines.length &&
           item.lines.every((line, index) => Math.abs(item.lineInk[index].len - line.w) < 0.5);
 
         if (canReuseInk) {
-          // Lebar baris tidak berubah (mis. resize vertikal saja): cukup
-          // geser posisi, tidak perlu bongkar-pasang path.
           item.lines.forEach((line, index) => {
             const entry = item.lineInk[index];
             entry.x = item.doc.left + line.x;
@@ -607,15 +454,13 @@ export function initCursorDraw(userConfig = {}) {
           });
         }
       } else if (item.path) {
-        item.path.setAttribute("d", buildPathData(item));
+        item.path.setAttribute("d", buildLinePathData(item));
         item.len = Math.max(1, item.path.getTotalLength());
         item.path.style.strokeDasharray = `${item.len} ${item.len}`;
         item.path.style.strokeDashoffset = `${item.len}`;
       }
 
       updateScrollRange(item);
-      // Jangan reset progres: efek ini maju-saja, jadi setelah resize /
-      // rotasi elemen yang sudah tergambar tidak boleh ter-clip lagi.
       item.needsApply = true;
       item.lastClip = null;
 
@@ -646,13 +491,11 @@ export function initCursorDraw(userConfig = {}) {
       kind: info.kind,
       side: info.side || null,
       thickness: info.thickness || 1,
-      radius: info.radius || 0,
-      glyphStep: info.glyphStep || 7,
+      glyphStep: info.glyphStep || 6,
       glyphEdges: null,
       glyphTried: false,
       disabled: false,
       needsApply: true,
-      clippable: info.clip !== false,
       path,
       lineInk: [],
       inkColor,
@@ -664,12 +507,7 @@ export function initCursorDraw(userConfig = {}) {
       doc: { left: 0, top: 0, width: 0, height: 0 },
       startScroll: 0,
       endScroll: 1,
-      profile:
-        info.kind === "box" || info.kind === "media"
-          ? config.boxProfile
-          : info.kind === "line"
-            ? config.lineProfile
-            : config.textProfile,
+      profile: info.kind === "line" ? config.lineProfile : config.textProfile,
       p: -1,
       lastClip: null,
       boot: null,
@@ -683,19 +521,10 @@ export function initCursorDraw(userConfig = {}) {
     return item;
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Reveal: clip-path mengikuti progres gambar                         */
-  /* ------------------------------------------------------------------ */
-
-  /**
-   * Posisi reveal teks (baris + pecahan) yang sudah di-snap per karakter
-   * supaya teks terlihat "diketik", bukan di-wipe mulus.
-   */
   function textReveal(item, progress) {
     const lines = item.lines;
     if (!lines || lines.length === 0) return null;
 
-    // Mode "diketik": satu huruf muncul utuh setiap langkah.
     if (item.glyphEdges && item.glyphEdges.length === lines.length) {
       const counts = item.glyphEdges.map((edges) => edges.length);
       const total = counts.reduce((sum, count) => sum + count, 0);
@@ -780,8 +609,6 @@ export function initCursorDraw(userConfig = {}) {
           else if (index === reveal.index) visible = reveal.fraction;
         }
 
-        // Panjang tinta di-set langsung lewat `d` (bukan dash-offset) supaya
-        // tidak ada titik sisa di ujung garis saat baru sebagian tergambar.
         const length = entry.len * visible;
         if (Math.abs(entry.drawn - length) > 0.4) {
           entry.drawn = length;
@@ -793,30 +620,17 @@ export function initCursorDraw(userConfig = {}) {
 
         entry.path.style.opacity = inkVisible;
       });
+
+      const clip = progress < 0.999 ? textClipPath(item, progress) : "";
+      if (clip !== item.lastClip) {
+        item.el.style.clipPath = clip;
+        item.lastClip = clip;
+      }
     } else if (item.path) {
       item.path.style.strokeDashoffset = `${item.len * (1 - progress)}`;
       item.path.style.opacity = inkVisible;
     }
-
-    if (!item.clippable) return;
-
-    let clip = "";
-    if (progress < 0.999) {
-      clip =
-        item.kind === "text"
-          ? textClipPath(item, progress)
-          : `inset(0px ${round((1 - progress) * 100)}% 0px 0px round ${round(item.radius)}px)`;
-    }
-
-    if (clip !== item.lastClip) {
-      item.el.style.clipPath = clip;
-      item.lastClip = clip;
-    }
   }
-
-  /* ------------------------------------------------------------------ */
-  /* Kursor                                                             */
-  /* ------------------------------------------------------------------ */
 
   function isOnScreen(item, scrollY, viewportHeight) {
     const top = item.doc.top;
@@ -834,10 +648,6 @@ export function initCursorDraw(userConfig = {}) {
     return cursors.length;
   }
 
-  /**
-   * Tempelkan setiap kursor ke satu elemen yang sedang digambar.
-   * Kursor mempertahankan elemennya sampai selesai (tidak melompat-lompat).
-   */
   function assignCursors(active, now) {
     const activeItems = active.map((entry) => entry.item);
     const used = new Set();
@@ -882,8 +692,6 @@ export function initCursorDraw(userConfig = {}) {
     for (const cursor of cursors.slice(0, limit)) {
       if (cursor.item || now < cursor.idleUntil || free.length === 0) continue;
 
-      // Pilih elemen yang cukup berjauhan dari kursor lain supaya tidak
-      // menumpuk di satu area kecil.
       let pick = 0;
       for (let i = 0; i < free.length; i += 1) {
         const item = free[i].item;
@@ -910,7 +718,7 @@ export function initCursorDraw(userConfig = {}) {
 
       cursor.item = next.item;
       cursor.progress = next.progress;
-      cursor.ready = false; // snap ke elemen baru, jangan meluncur jauh
+      cursor.ready = false;
     }
 
     for (const cursor of cursors) {
@@ -971,8 +779,8 @@ export function initCursorDraw(userConfig = {}) {
         const dx = point.x - cursor.x;
         const dy = point.y - cursor.y;
         if (Math.hypot(dx, dy) > 0.6) moving = true;
-        cursor.x += dx * 0.34;
-        cursor.y += dy * 0.34;
+        cursor.x += dx * 0.24;
+        cursor.y += dy * 0.24;
       }
 
       const viewportX = cursor.x - (window.scrollX || 0);
@@ -986,10 +794,6 @@ export function initCursorDraw(userConfig = {}) {
     return moving;
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Frame loop                                                         */
-  /* ------------------------------------------------------------------ */
-
   function schedule() {
     if (destroyed || rafId) return;
     rafId = window.requestAnimationFrame(tick);
@@ -1000,124 +804,113 @@ export function initCursorDraw(userConfig = {}) {
     if (destroyed) return;
 
     try {
-    const scrollY = window.scrollY || window.pageYOffset || 0;
-    const viewportHeight = window.innerHeight;
-    const scrollingUp = scrollY < lastScrollY - 0.5;
-    lastScrollY = scrollY;
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const viewportHeight = window.innerHeight;
+      const scrollingUp = scrollY < lastScrollY - 0.5;
+      lastScrollY = scrollY;
 
-    let booting = false;
-    let finishing = false;
-    const active = [];
+      let booting = false;
+      let finishing = false;
+      const active = [];
 
-    for (const item of items) {
-      if (item.disabled) continue;
-      let raw;
+      for (const item of items) {
+        if (item.disabled) continue;
+        let raw;
 
-      if (item.boot) {
-        const elapsed = (now - item.boot.start) / item.boot.duration;
-        if (elapsed >= 1) {
+        if (item.boot) {
+          const elapsed = (now - item.boot.start) / item.boot.duration;
+          if (elapsed >= 1) {
+            raw = 1;
+            item.boot = null;
+            item.locked = true;
+          } else {
+            raw = Math.max(0, elapsed);
+            booting = true;
+          }
+        } else if (item.locked) {
           raw = 1;
-          item.boot = null;
-          item.locked = true;
         } else {
-          raw = Math.max(0, elapsed);
-          booting = true;
+          raw = (scrollY - item.startScroll) / Math.max(1, item.endScroll - item.startScroll);
         }
-      } else if (item.locked) {
-        raw = 1;
-      } else {
-        raw = (scrollY - item.startScroll) / Math.max(1, item.endScroll - item.startScroll);
-      }
 
-      raw = clamp01(raw);
+        raw = clamp01(raw);
 
-      const [from, to] = item.profile;
-      let progress = clamp01((raw - from) / (to - from));
+        const [from, to] = item.profile;
+        let progress = clamp01((raw - from) / (to - from));
 
+        if (progress < item.p) progress = item.p;
 
-      // Satu arah: gambar tidak pernah mundur saat scroll ke atas.
-      if (progress < item.p) progress = item.p;
+        if (scrollingUp && !item.boot && !item.locked && progress > 0.004 && progress < 1) {
+          if (!item.finishStart) {
+            item.finishStart = now;
+            item.finishFrom = progress;
+          }
+        }
 
-      // Scroll ke atas: selesaikan elemen yang masih setengah jadi.
-      if (scrollingUp && !item.boot && !item.locked && progress > 0.004 && progress < 1) {
-        if (!item.finishStart) {
-          item.finishStart = now;
-          item.finishFrom = progress;
+        if (item.finishStart) {
+          const ratio = clamp01((now - item.finishStart) / config.finishDuration);
+          const finished = item.finishFrom + (1 - item.finishFrom) * ratio;
+          if (finished > progress) progress = finished;
+          if (ratio < 1) finishing = true;
+          else item.finishStart = 0;
+        }
+
+        if (progress >= 1 && !item.locked) item.locked = true;
+
+        if (
+          item.kind === "text" &&
+          progress > 0.002 &&
+          !item.glyphEdges &&
+          !item.glyphTried
+        ) {
+          item.glyphTried = true;
+          item.glyphEdges = measureGlyphEdges(item.el);
+          if (item.glyphEdges && item.glyphEdges.length !== item.lines.length) {
+            item.glyphEdges = null;
+          }
+          item.needsApply = true;
+        }
+
+        if (
+          item.kind === "text" &&
+          progress > 0.001 &&
+          progress < 0.999 &&
+          now >= item.nextMeasure
+        ) {
+          item.nextMeasure = now + config.remeasureInterval;
+          measureItem(item);
+        }
+
+        if (
+          item.needsApply ||
+          Math.abs(progress - item.p) > 0.0015 ||
+          (progress === 0 && item.p !== 0) ||
+          (progress === 1 && item.p !== 1)
+        ) {
+          applyProgress(item, progress);
+          item.needsApply = false;
+        }
+
+        if (
+          item.p > 0.004 &&
+          item.p < 0.999 &&
+          isOnScreen(item, scrollY, viewportHeight)
+        ) {
+          active.push({ item, progress: item.p });
         }
       }
 
-      if (item.finishStart) {
-        const ratio = clamp01((now - item.finishStart) / config.finishDuration);
-        const finished = item.finishFrom + (1 - item.finishFrom) * ratio;
-        if (finished > progress) progress = finished;
-        if (ratio < 1) finishing = true;
-        else item.finishStart = 0;
-      }
+      assignCursors(active, now);
+      const moving = updateCursors(scrollY);
 
-      if (progress >= 1 && !item.locked) item.locked = true;
-
-      // Ukur batas tiap huruf sekali saat elemen mulai digambar, supaya
-      // teks bisa muncul huruf-per-huruf (efek diketik).
-      if (
-        item.kind === "text" &&
-        progress > 0.002 &&
-        !item.glyphEdges &&
-        !item.glyphTried
-      ) {
-        item.glyphTried = true;
-        item.glyphEdges = measureGlyphEdges(item.el);
-        if (item.glyphEdges && item.glyphEdges.length !== item.lines.length) {
-          item.glyphEdges = null;
-        }
-        item.needsApply = true;
-      }
-
-      // Geometri teks bisa bergeser karena animasi masuk bawaan halaman,
-      // jadi ukur ulang selama elemen sedang digambar.
-      if (
-        item.kind === "text" &&
-        progress > 0.001 &&
-        progress < 0.999 &&
-        now >= item.nextMeasure
-      ) {
-        item.nextMeasure = now + config.remeasureInterval;
-        measureItem(item);
-      }
-
-      if (
-        item.needsApply ||
-        Math.abs(progress - item.p) > 0.0015 ||
-        (progress === 0 && item.p !== 0) ||
-        (progress === 1 && item.p !== 1)
-      ) {
-        applyProgress(item, progress);
-        item.needsApply = false;
-      }
-
-      if (
-        item.p > 0.004 &&
-        item.p < 0.999 &&
-        isOnScreen(item, scrollY, viewportHeight)
-      ) {
-        active.push({ item, progress: item.p });
-      }
-    }
-
-    assignCursors(active, now);
-    const moving = updateCursors(scrollY);
-
-    if (booting || finishing || moving) schedule();
+      if (booting || finishing || moving) schedule();
     } catch {
-      // Failsafe: error tak terduga tidak boleh meninggalkan konten ter-clip.
       destroy();
     }
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Scan DOM                                                           */
-  /* ------------------------------------------------------------------ */
-
   function syncStageSize() {
+    stage.style.height = "0px";
     stage.style.height = `${root.scrollHeight}px`;
   }
 
@@ -1129,8 +922,6 @@ export function initCursorDraw(userConfig = {}) {
     roots.forEach((container) => {
       container.querySelectorAll("*").forEach((el) => {
         if (itemMap.has(el)) return;
-
-        // Hindari elemen di dalam overlay kita sendiri
         if (el.closest(".cd-draw-stage")) return;
 
         const info = classify(el);
@@ -1155,10 +946,6 @@ export function initCursorDraw(userConfig = {}) {
     syncStageSize();
   }
 
-  /**
-   * Setelah scroll berhenti (atau lompat ke anchor), selesaikan elemen yang
-   * terlihat supaya tidak ada konten yang tertahan setengah tergambar.
-   */
   function finishVisibleItems() {
     const now = performance.now();
     const scrollY = window.scrollY || 0;
@@ -1202,11 +989,6 @@ export function initCursorDraw(userConfig = {}) {
     });
   }
 
-  /**
-   * Saat ukuran/rotasi berubah, elemen yang terlihat tapi masih setengah
-   * tergambar langsung dituntaskan supaya tidak ada konten yang tiba-tiba
-   * ter-clip setelah layout bergeser.
-   */
   function settleVisibleItems() {
     const scrollY = window.scrollY || 0;
     const viewportHeight = window.innerHeight;
@@ -1230,9 +1012,6 @@ export function initCursorDraw(userConfig = {}) {
     for (const item of items) {
       if (!item.el.isConnected || item.disabled) continue;
 
-      // Posisi huruf hanya berubah kalau lebar viewport / font berubah.
-      // Perubahan tinggi saja (mis. address bar mobile) cukup diukur ulang
-      // posisinya, tidak perlu mengukur ulang semua huruf.
       if (item.kind === "text" && (widthChanged || resetText)) {
         item.glyphEdges = null;
         item.glyphTried = false;
@@ -1240,34 +1019,26 @@ export function initCursorDraw(userConfig = {}) {
       measureItem(item);
     }
 
-    // Hanya saat lebar benar-benar berubah (atau rotasi/font selesai):
-    // perubahan tinggi akibat address bar tidak boleh memotong animasi.
     if (widthChanged || resetText) settleVisibleItems();
 
     syncStageSize();
     schedule();
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Events                                                             */
-  /* ------------------------------------------------------------------ */
-
   function onScroll() {
     schedule();
 
-    // Saat scroll berhenti, tuntaskan gambar yang sedang berjalan.
     if (settleTimer) window.clearTimeout(settleTimer);
     settleTimer = window.setTimeout(() => {
       settleTimer = 0;
       if (!destroyed) finishVisibleItems();
     }, 320);
 
-    // Sesekali cek apakah tinggi dokumen berubah (font/gambar lazy load)
     scrollCheck += 1;
     if (scrollCheck % 30 === 0) {
-      const nextHeight = root.scrollHeight;
-      if (Math.abs(nextHeight - stage.offsetHeight) > 2) {
-        syncStageSize();
+      const prevHeight = stage.offsetHeight;
+      syncStageSize();
+      if (Math.abs(stage.offsetHeight - prevHeight) > 2) {
         remeasureAll();
       }
     }
@@ -1281,8 +1052,6 @@ export function initCursorDraw(userConfig = {}) {
     }, 150);
   }
 
-  // Rotasi butuh jeda lebih lama karena ukuran viewport baru stabil
-  // setelah animasi rotasi selesai.
   function onOrientationChange() {
     if (resizeTimer) window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
@@ -1366,17 +1135,12 @@ export function initCursorDraw(userConfig = {}) {
     mediaQuery.addEventListener("change", onMotionPreferenceChange);
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Boot                                                               */
-  /* ------------------------------------------------------------------ */
-
   let bootstrapTimer = 0;
   let bootstrapRetries = 0;
   const bootstrap = () => {
     if (destroyed) return;
     scan();
     if (items.length === 0) {
-      // DOM belum siap (mis. dipanggil sebelum render) — coba lagi sebentar
       bootstrapRetries += 1;
       if (bootstrapRetries < 20) bootstrapTimer = window.setTimeout(bootstrap, 120);
       return;
@@ -1385,7 +1149,6 @@ export function initCursorDraw(userConfig = {}) {
     schedule();
   };
 
-  // Jalankan sinkron agar frame pertama sudah dalam kondisi "belum digambar"
   bootstrap();
 
   window.__cursorDrawTeardown = destroy;

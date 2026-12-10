@@ -63,17 +63,42 @@ a:focus-visible {
   color: #050505;
 }
 
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(165, 243, 252, 0.28) transparent;
+  }
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 9px;
+  height: 9px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #050505;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #555555;
-  border-radius: 20px;
+  background: linear-gradient(
+    180deg,
+    rgba(165, 243, 252, 0.32),
+    rgba(45, 212, 191, 0.24)
+  );
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(165, 243, 252, 0.6),
+    rgba(45, 212, 191, 0.48)
+  );
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 .gradient-text {

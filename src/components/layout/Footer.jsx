@@ -1,5 +1,7 @@
 import { Heart } from "lucide-react"
-import { profile } from "../../data/profile"
+import { useNavigate } from "react-router-dom"
+import { profile as fallbackProfile } from "../../data/profile"
+import { usePortfolio } from "../../context/PortfolioContext"
 import { useTheme } from "../../context/ThemeContext"
 import SocialLinks from "../ui/SocialLinks"
 import LaserDivider from "../ui/LaserDivider"
@@ -8,10 +10,12 @@ const currentYear = new Date().getFullYear()
 
 export default function Footer() {
   const { isLight } = useTheme()
+  const { profile = fallbackProfile } = usePortfolio()
+  const navigate = useNavigate()
 
   return (
     <footer
-      className={`relative border-t px-5 py-7 transition-colors duration-500 ${
+      className={`relative z-10 mt-auto border-t px-5 py-7 transition-colors duration-500 ${
         isLight
           ? "border-slate-200/90 bg-[#eef1f5] text-slate-600"
           : "border-white/[0.08] bg-[#050505] text-slate-400"
@@ -19,8 +23,11 @@ export default function Footer() {
     >
       <LaserDivider accent="cyan" />
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-center sm:flex-row">
-        <p className={`text-sm ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-          © {currentYear} {profile.firstName}. All rights reserved.
+        <p
+          onDoubleClick={() => navigate("/login")}
+          className={`select-none text-sm ${isLight ? "text-slate-600" : "text-slate-400"}`}
+        >
+          © {currentYear} {profile.footerName || profile.firstName}. All rights reserved.
         </p>
 
         <div
@@ -33,7 +40,7 @@ export default function Footer() {
             size={13}
             className={isLight ? "text-sky-600" : "text-white"}
           />
-          React & Motion
+          {profile.footerText || "React & Motion"}
         </div>
 
         <SocialLinks size={20} />

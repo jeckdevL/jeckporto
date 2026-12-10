@@ -1,5 +1,4 @@
 import { motion, useReducedMotion } from "motion/react"
-import { portfolioAudio } from "../../lib/portfolioAudio"
 import { EASE } from "../../lib/animations"
 
 export default function LaserDivider({ accent = "cyan", playSound = false }) {
@@ -28,7 +27,7 @@ export default function LaserDivider({ accent = "cyan", playSound = false }) {
             viewport={{ once: true, amount: "some" }}
             transition={{ duration: 0.85, ease: EASE }}
             onViewportEnter={() => {
-              if (playSound) portfolioAudio.laserSweep()
+              void playSound
             }}
             className={`h-[1.5px] w-full origin-center bg-gradient-to-r ${glowGradient}`}
           />

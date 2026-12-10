@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useReducedMotion } from "motion/react"
 import { Sparkles, SlidersHorizontal, X } from "lucide-react"
-import { portfolioAudio } from "../../lib/portfolioAudio"
 import { useTheme } from "../../context/ThemeContext"
 
 const DARK_PARTICLE_COLORS = [
@@ -22,53 +21,53 @@ const AURORA_PRESETS = {
   emerald: {
     label: "Emerald & Cyan",
     dark: {
-      c1: "rgba(16, 185, 129, 0.34)",
-      c2: "rgba(45, 212, 191, 0.28)",
-      c3: "rgba(34, 211, 238, 0.20)",
-      glow: "rgba(52, 211, 153, 0.16)",
+      c1: "rgba(16, 185, 129, 0.30)",
+      c2: "rgba(45, 212, 191, 0.24)",
+      c3: "rgba(34, 211, 238, 0.16)",
+      glow: "rgba(52, 211, 153, 0.14)",
     },
     light: {
-      c1: "rgba(16, 185, 129, 0.24)",
-      c2: "rgba(14, 165, 233, 0.22)",
-      c3: "rgba(45, 212, 191, 0.18)",
-      glow: "rgba(16, 185, 129, 0.14)",
+      c1: "rgba(16, 185, 129, 0.22)",
+      c2: "rgba(14, 165, 233, 0.20)",
+      c3: "rgba(45, 212, 191, 0.15)",
+      glow: "rgba(16, 185, 129, 0.12)",
     },
   },
   cyber: {
     label: "Cyber Indigo",
     dark: {
-      c1: "rgba(34, 211, 238, 0.34)",
-      c2: "rgba(99, 102, 241, 0.28)",
-      c3: "rgba(56, 189, 248, 0.22)",
-      glow: "rgba(56, 189, 248, 0.16)",
+      c1: "rgba(34, 211, 238, 0.30)",
+      c2: "rgba(99, 102, 241, 0.24)",
+      c3: "rgba(56, 189, 248, 0.18)",
+      glow: "rgba(56, 189, 248, 0.14)",
     },
     light: {
-      c1: "rgba(2, 132, 199, 0.24)",
-      c2: "rgba(99, 102, 241, 0.18)",
-      c3: "rgba(14, 165, 233, 0.20)",
-      glow: "rgba(14, 165, 233, 0.14)",
+      c1: "rgba(2, 132, 199, 0.22)",
+      c2: "rgba(99, 102, 241, 0.16)",
+      c3: "rgba(14, 165, 233, 0.18)",
+      glow: "rgba(14, 165, 233, 0.12)",
     },
   },
   prism: {
     label: "Daylight Prism",
     dark: {
-      c1: "rgba(45, 212, 191, 0.28)",
-      c2: "rgba(167, 139, 250, 0.22)",
-      c3: "rgba(56, 189, 248, 0.24)",
-      glow: "rgba(167, 139, 250, 0.14)",
+      c1: "rgba(45, 212, 191, 0.24)",
+      c2: "rgba(167, 139, 250, 0.20)",
+      c3: "rgba(56, 189, 248, 0.20)",
+      glow: "rgba(167, 139, 250, 0.12)",
     },
     light: {
-      c1: "rgba(56, 189, 248, 0.25)",
-      c2: "rgba(45, 212, 191, 0.22)",
-      c3: "rgba(129, 140, 248, 0.18)",
-      glow: "rgba(56, 189, 248, 0.15)",
+      c1: "rgba(56, 189, 248, 0.22)",
+      c2: "rgba(45, 212, 191, 0.20)",
+      c3: "rgba(129, 140, 248, 0.16)",
+      glow: "rgba(56, 189, 248, 0.13)",
     },
   },
 }
 
 const SPEED_OPTIONS = [
-  { key: "calm", label: "Calm", duration: 24, factor: 1 },
-  { key: "flow", label: "Flow", duration: 13, factor: 1.75 },
+  { key: "calm", label: "Calm", duration: 26, factor: 1 },
+  { key: "flow", label: "Flow", duration: 15, factor: 1.6 },
   { key: "pause", label: "Pause", duration: 0, factor: 0 },
 ]
 
@@ -100,8 +99,8 @@ function loadInitialSettings() {
 
 function createParticle(width, height, palette) {
   const depth = 0.4 + Math.random() * 0.9
-  const baseVx = (Math.random() - 0.5) * 0.24 * depth
-  const baseVy = (-0.1 - Math.random() * 0.28) * depth
+  const baseVx = (Math.random() - 0.5) * 0.22 * depth
+  const baseVy = (-0.09 - Math.random() * 0.24) * depth
   return {
     x: Math.random() * width,
     y: Math.random() * height,
@@ -109,10 +108,10 @@ function createParticle(width, height, palette) {
     vy: baseVy,
     baseVx,
     baseVy,
-    size: (0.75 + Math.random() * 1.45) * (0.7 + depth * 0.35),
+    size: (0.75 + Math.random() * 1.35) * (0.7 + depth * 0.3),
     depth,
-    alpha: 0.22 + Math.random() * 0.55,
-    twinkleSpeed: 0.015 + Math.random() * 0.025,
+    alpha: 0.2 + Math.random() * 0.5,
+    twinkleSpeed: 0.014 + Math.random() * 0.02,
     phase: Math.random() * Math.PI * 2,
     colorIndex: Math.floor(Math.random() * palette.length),
   }
@@ -128,6 +127,7 @@ export default function CosmicParticles() {
 
   const settingsRef = useRef(settings)
   const isLightRef = useRef(isLight)
+  const wakeLoopRef = useRef(null)
 
   useEffect(() => {
     settingsRef.current = settings
@@ -136,10 +136,12 @@ export default function CosmicParticles() {
     } catch {
       // Abaikan jika storage diblokir
     }
+    wakeLoopRef.current?.()
   }, [settings])
 
   useEffect(() => {
     isLightRef.current = isLight
+    wakeLoopRef.current?.()
   }, [isLight])
 
   useEffect(() => {
@@ -151,7 +153,7 @@ export default function CosmicParticles() {
 
     let width = window.innerWidth
     let height = window.innerHeight
-    let dpr = Math.min(window.devicePixelRatio || 1, 2)
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     let rafId = 0
     let isVisible = !document.hidden
 
@@ -172,8 +174,8 @@ export default function CosmicParticles() {
     const getTargetCount = () => {
       const starMode = settingsRef.current.stars
       if (starMode === "off") return 0
-      if (starMode === "dense") return isCompact() ? 55 : 125
-      return isCompact() ? 28 : 65
+      if (starMode === "dense") return isCompact() ? 42 : 90
+      return isCompact() ? 22 : 48
     }
 
     const syncParticleCount = () => {
@@ -196,16 +198,25 @@ export default function CosmicParticles() {
       }
     }
 
+    const ensureLoop = () => {
+      if (isVisible && !rafId) {
+        rafId = requestAnimationFrame(render)
+      }
+    }
+
+    wakeLoopRef.current = ensureLoop
+
     const resize = () => {
       width = window.innerWidth
       height = window.innerHeight
-      dpr = Math.min(window.devicePixelRatio || 1, 2)
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = Math.floor(width * dpr)
       canvas.height = Math.floor(height * dpr)
       canvas.style.width = `${width}px`
       canvas.style.height = `${height}px`
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       syncParticleCount()
+      ensureLoop()
     }
 
     const spawnBurst = (x, y, { mega = false } = {}) => {
@@ -216,44 +227,37 @@ export default function CosmicParticles() {
         x,
         y,
         radius: 4,
-        maxRadius: mega ? Math.max(width, height) * 0.55 : 96,
-        speed: mega ? 11 : 4.6,
-        alpha: mega ? 0.85 : 0.5,
-        lineWidth: mega ? 2.6 : 1.5,
+        maxRadius: mega ? Math.max(width, height) * 0.5 : 88,
+        speed: mega ? 10 : 4.4,
+        alpha: mega ? 0.8 : 0.45,
+        lineWidth: mega ? 2.4 : 1.4,
         color: light ? "2, 132, 199" : mega ? "165, 243, 252" : "255, 255, 255",
       })
-      shockwaves.push({
-        x,
-        y,
-        radius: 2,
-        maxRadius: mega ? Math.max(width, height) * 0.36 : 56,
-        speed: mega ? 7.5 : 3.2,
-        alpha: mega ? 0.65 : 0.35,
-        lineWidth: 1,
-        color: light ? "13, 148, 136" : "165, 243, 252",
-      })
 
-      const sparkCount = mega ? 34 : 10
+      const sparkCount = mega ? 26 : 8
       for (let i = 0; i < sparkCount; i++) {
         const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.45
-        const speed = (mega ? 3.5 : 1.6) + Math.random() * (mega ? 6.5 : 3.2)
+        const speed = (mega ? 3.2 : 1.5) + Math.random() * (mega ? 5.8 : 2.8)
         sparks.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          size: (mega ? 1.8 : 1.2) + Math.random() * 1.6,
-          alpha: 0.9,
-          decay: mega ? 0.016 : 0.028 + Math.random() * 0.015,
+          size: (mega ? 1.7 : 1.15) + Math.random() * 1.4,
+          alpha: 0.85,
+          decay: mega ? 0.018 : 0.032 + Math.random() * 0.015,
           color: palette[i % palette.length],
         })
       }
+
+      ensureLoop()
     }
 
     const onPointerMove = (e) => {
       pointer.x = e.clientX
       pointer.y = e.clientY
       pointer.active = true
+      if (particles.length > 0) ensureLoop()
     }
 
     const onPointerLeave = () => {
@@ -263,12 +267,6 @@ export default function CosmicParticles() {
     const onPointerDown = (e) => {
       if (e.target?.closest?.("[data-aurora-hud]")) return
       spawnBurst(e.clientX, e.clientY)
-      const isInteractive = e.target?.closest?.(
-        "a, button, input, textarea, select, [role='button']"
-      )
-      if (!isInteractive) {
-        portfolioAudio.shockwave()
-      }
     }
 
     const onCustomShockwave = (e) => {
@@ -280,16 +278,17 @@ export default function CosmicParticles() {
 
     const onVisibilityChange = () => {
       isVisible = !document.hidden
-      if (isVisible && !rafId) {
-        rafId = requestAnimationFrame(render)
+      if (isVisible) {
+        ensureLoop()
+      } else if (rafId) {
+        cancelAnimationFrame(rafId)
+        rafId = 0
       }
     }
 
     const render = () => {
-      if (!isVisible) {
-        rafId = 0
-        return
-      }
+      rafId = 0
+      if (!isVisible) return
 
       syncParticleCount()
       ctx.clearRect(0, 0, width, height)
@@ -304,25 +303,7 @@ export default function CosmicParticles() {
       const scrollDelta = currentScrollY - lastScrollY
       lastScrollY = currentScrollY
 
-      // Subtle interactive cursor aura
-      if (pointer.active && !pointer.coarse) {
-        const grad = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 170)
-        if (light) {
-          grad.addColorStop(0, "rgba(2, 132, 199, 0.06)")
-          grad.addColorStop(0.45, "rgba(16, 185, 129, 0.025)")
-          grad.addColorStop(1, "rgba(255, 255, 255, 0)")
-        } else {
-          grad.addColorStop(0, "rgba(255, 255, 255, 0.045)")
-          grad.addColorStop(0.45, "rgba(165, 243, 252, 0.018)")
-          grad.addColorStop(1, "rgba(0, 0, 0, 0)")
-        }
-        ctx.fillStyle = grad
-        ctx.beginPath()
-        ctx.arc(pointer.x, pointer.y, 170, 0, Math.PI * 2)
-        ctx.fill()
-      }
-
-      const interactionRadius = 155
+      const interactionRadius = 145
       const interactionRadiusSq = interactionRadius * interactionRadius
 
       // Update & draw stars / atmospheric dust
@@ -335,7 +316,7 @@ export default function CosmicParticles() {
         }
 
         if (scrollDelta !== 0) {
-          p.y -= scrollDelta * 0.14 * p.depth
+          p.y -= scrollDelta * 0.12 * p.depth
         }
 
         if (pointer.active && !pointer.coarse) {
@@ -344,17 +325,9 @@ export default function CosmicParticles() {
           const distSq = dx * dx + dy * dy
           if (distSq < interactionRadiusSq && distSq > 1) {
             const dist = Math.sqrt(distSq)
-            const force = (1 - dist / interactionRadius) * 0.45
-            p.vx += (dx / dist) * force * 0.35 - (dy / dist) * force * 0.16
-            p.vy += (dy / dist) * force * 0.35 + (dx / dist) * force * 0.16
-
-            const lineAlpha = (1 - dist / interactionRadius) * (light ? 0.12 : 0.14)
-            ctx.strokeStyle = `rgba(${colorRgb}, ${lineAlpha.toFixed(3)})`
-            ctx.lineWidth = 0.75
-            ctx.beginPath()
-            ctx.moveTo(pointer.x, pointer.y)
-            ctx.lineTo(p.x, p.y)
-            ctx.stroke()
+            const force = (1 - dist / interactionRadius) * 0.4
+            p.vx += (dx / dist) * force * 0.35 - (dy / dist) * force * 0.14
+            p.vy += (dy / dist) * force * 0.35 + (dx / dist) * force * 0.14
           }
         }
 
@@ -370,7 +343,7 @@ export default function CosmicParticles() {
         if (p.y < -12) p.y = height + 12
         else if (p.y > height + 12) p.y = -12
 
-        const twinkle = 0.52 + 0.48 * Math.sin(p.phase)
+        const twinkle = 0.55 + 0.45 * Math.sin(p.phase)
         const baseAlpha = light ? p.alpha * 0.72 : p.alpha
         const finalAlpha = Math.max(0.08, baseAlpha * twinkle)
 
@@ -420,7 +393,12 @@ export default function CosmicParticles() {
         ctx.fill()
       }
 
-      rafId = requestAnimationFrame(render)
+      const hasActiveEffects = particles.length > 0 || shockwaves.length > 0 || sparks.length > 0
+      if (hasActiveEffects && motionFactor > 0) {
+        rafId = requestAnimationFrame(render)
+      } else if (shockwaves.length > 0 || sparks.length > 0) {
+        rafId = requestAnimationFrame(render)
+      }
     }
 
     resize()
@@ -431,10 +409,9 @@ export default function CosmicParticles() {
     window.addEventListener("jeckdevl:shockwave", onCustomShockwave)
     document.addEventListener("visibilitychange", onVisibilityChange)
 
-    rafId = requestAnimationFrame(render)
-
     return () => {
       if (rafId) cancelAnimationFrame(rafId)
+      wakeLoopRef.current = null
       window.removeEventListener("resize", resize)
       window.removeEventListener("pointermove", onPointerMove)
       window.removeEventListener("pointerleave", onPointerLeave)
@@ -455,26 +432,18 @@ export default function CosmicParticles() {
       <style>{`
         @keyframes jeck-aurora-sweep-1 {
           0%, 100% {
-            transform: translate3d(-4%, -2%, 0) rotate(-19deg) skewX(-14deg) scaleY(1);
+            transform: translate3d(-3%, -2%, 0) rotate(-18deg) skewX(-12deg);
           }
           50% {
-            transform: translate3d(5%, 3%, 0) rotate(-16deg) skewX(-8deg) scaleY(1.08);
+            transform: translate3d(4%, 2%, 0) rotate(-15deg) skewX(-8deg);
           }
         }
         @keyframes jeck-aurora-sweep-2 {
           0%, 100% {
-            transform: translate3d(4%, 2%, 0) rotate(-22deg) skewX(-10deg) scaleY(1.04);
+            transform: translate3d(3%, 2%, 0) rotate(-21deg) skewX(-9deg);
           }
           50% {
-            transform: translate3d(-5%, -3%, 0) rotate(-18deg) skewX(-16deg) scaleY(0.95);
-          }
-        }
-        @keyframes jeck-aurora-rays {
-          0% {
-            background-position: 0% 50%;
-          }
-          100% {
-            background-position: 200% 50%;
+            transform: translate3d(-4%, -2%, 0) rotate(-17deg) skewX(-14deg);
           }
         }
       `}</style>
@@ -489,68 +458,59 @@ export default function CosmicParticles() {
         />
       )}
 
-      {/* Layer 2: Diagonal Polar Aurora Curtains + Horizon Reflection */}
+      {/* Layer 2: Lightweight Diagonal Polar Aurora Curtains + Horizon Reflection */}
       <div
         aria-hidden="true"
         data-no-cursor
         className="pointer-events-none fixed inset-0 z-[2] overflow-hidden"
       >
-        {/* Ambient Upper Sky Glow */}
         <div
-          className="absolute -top-32 left-1/2 h-[55vh] w-[125vw] -translate-x-1/2 rounded-full blur-[120px] transition-colors duration-700"
+          className="absolute -top-28 left-1/2 h-[48vh] w-[115vw] -translate-x-1/2 rounded-full blur-[72px] will-change-transform"
           style={{
             background: `radial-gradient(ellipse at center, ${colors.glow} 0%, transparent 72%)`,
           }}
         />
 
-        {/* Primary Diagonal Curtain Ribbon */}
         <div
-          className="absolute -top-[18%] -left-[15%] h-[78vh] w-[135vw] blur-[46px] transition-colors duration-700"
+          className="absolute -top-[14%] -left-[10%] h-[66vh] w-[118vw] blur-[36px] will-change-transform"
           style={{
-            background: `linear-gradient(180deg, transparent 0%, ${colors.c1} 34%, ${colors.c2} 62%, transparent 100%)`,
+            background: `linear-gradient(180deg, transparent 0%, ${colors.c1} 36%, ${colors.c2} 65%, transparent 100%)`,
             WebkitMaskImage:
-              "radial-gradient(ellipse 85% 70% at 52% 45%, rgba(0,0,0,0.95) 15%, rgba(0,0,0,0.35) 60%, transparent 88%)",
+              "radial-gradient(ellipse 82% 68% at 52% 45%, rgba(0,0,0,0.92) 15%, rgba(0,0,0,0.3) 62%, transparent 88%)",
             maskImage:
-              "radial-gradient(ellipse 85% 70% at 52% 45%, rgba(0,0,0,0.95) 15%, rgba(0,0,0,0.35) 60%, transparent 88%)",
+              "radial-gradient(ellipse 82% 68% at 52% 45%, rgba(0,0,0,0.92) 15%, rgba(0,0,0,0.3) 62%, transparent 88%)",
             animation: isPaused
               ? "none"
               : `jeck-aurora-sweep-1 ${speedConfig.duration}s ease-in-out infinite`,
           }}
         >
-          {/* Vertical Curtain Rays Striation */}
           <div
-            className="h-full w-full opacity-65 mix-blend-screen"
+            className="h-full w-full opacity-55"
             style={{
-              backgroundImage: `repeating-linear-gradient(96deg, transparent 0px, transparent 18px, ${colors.c3} 28px, transparent 42px, ${colors.c1} 58px, transparent 78px)`,
-              backgroundSize: "200% 100%",
-              animation: isPaused
-                ? "none"
-                : `jeck-aurora-rays ${Math.round(speedConfig.duration * 1.4)}s linear infinite`,
+              backgroundImage: `repeating-linear-gradient(96deg, transparent 0px, transparent 22px, ${colors.c3} 32px, transparent 48px, ${colors.c1} 64px, transparent 86px)`,
             }}
           />
         </div>
 
-        {/* Secondary Overlapping Curtain Wave */}
         <div
-          className="absolute top-[6%] -right-[18%] h-[68vh] w-[130vw] blur-[58px] transition-colors duration-700"
+          className="absolute top-[8%] -right-[12%] h-[58vh] w-[114vw] blur-[42px] will-change-transform"
           style={{
             background: `linear-gradient(180deg, transparent 0%, ${colors.c3} 42%, ${colors.c1} 74%, transparent 100%)`,
             WebkitMaskImage:
-              "radial-gradient(ellipse 80% 65% at 48% 50%, rgba(0,0,0,0.9) 10%, rgba(0,0,0,0.3) 58%, transparent 85%)",
+              "radial-gradient(ellipse 78% 64% at 48% 50%, rgba(0,0,0,0.88) 12%, rgba(0,0,0,0.28) 60%, transparent 86%)",
             maskImage:
-              "radial-gradient(ellipse 80% 65% at 48% 50%, rgba(0,0,0,0.9) 10%, rgba(0,0,0,0.3) 58%, transparent 85%)",
+              "radial-gradient(ellipse 78% 64% at 48% 50%, rgba(0,0,0,0.88) 12%, rgba(0,0,0,0.28) 60%, transparent 86%)",
             animation: isPaused
               ? "none"
               : `jeck-aurora-sweep-2 ${Math.round(speedConfig.duration * 1.25)}s ease-in-out infinite`,
           }}
         />
 
-        {/* Subtle Bottom Horizon Reflection */}
         <div
-          className="absolute inset-x-0 bottom-0 h-[22vh] blur-[54px] transition-colors duration-700"
+          className="absolute inset-x-0 bottom-0 h-[18vh] blur-[38px]"
           style={{
             background: `linear-gradient(to top, ${colors.glow} 0%, ${colors.c2} 28%, transparent 100%)`,
-            opacity: isLight ? 0.55 : 0.7,
+            opacity: isLight ? 0.5 : 0.65,
           }}
         />
       </div>
@@ -563,10 +523,10 @@ export default function CosmicParticles() {
       >
         {menuOpen && (
           <div
-            className={`w-72 rounded-2xl border p-4 backdrop-blur-xl transition-all duration-300 ${
+            className={`w-72 rounded-2xl border p-4 backdrop-blur-md transition-colors duration-200 ${
               isLight
-                ? "border-slate-200/95 bg-white/90 text-slate-800 shadow-[0_18px_45px_rgba(15,23,42,0.12)]"
-                : "border-white/[0.12] bg-[#090b0f]/90 text-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.8)]"
+                ? "border-slate-200/95 bg-white/95 text-slate-800 shadow-[0_14px_36px_rgba(15,23,42,0.12)]"
+                : "border-white/[0.12] bg-[#090b0f]/95 text-slate-200 shadow-[0_16px_40px_rgba(0,0,0,0.75)]"
             }`}
           >
             <div className="mb-3 flex items-center justify-between">
@@ -581,10 +541,7 @@ export default function CosmicParticles() {
               <button
                 type="button"
                 aria-label="Tutup menu Aurora"
-                onClick={() => {
-                  portfolioAudio.click()
-                  setMenuOpen(false)
-                }}
+                onClick={() => setMenuOpen(false)}
                 className={`rounded-lg p-1 transition-colors ${
                   isLight
                     ? "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -595,7 +552,6 @@ export default function CosmicParticles() {
               </button>
             </div>
 
-            {/* Palette Selector */}
             <div className="space-y-1.5">
               <p className="text-[10px] font-medium tracking-[0.2em] text-slate-500 uppercase">
                 Palette
@@ -607,11 +563,8 @@ export default function CosmicParticles() {
                     <button
                       key={key}
                       type="button"
-                      onClick={() => {
-                        portfolioAudio.click()
-                        setSettings((prev) => ({ ...prev, preset: key }))
-                      }}
-                      className={`flex items-center justify-between rounded-xl border px-3 py-1.5 text-left text-xs font-medium transition-all ${
+                      onClick={() => setSettings((prev) => ({ ...prev, preset: key }))}
+                      className={`flex items-center justify-between rounded-xl border px-3 py-1.5 text-left text-xs font-medium transition-colors ${
                         active
                           ? isLight
                             ? "border-sky-600/40 bg-sky-500/10 text-sky-900"
@@ -637,7 +590,6 @@ export default function CosmicParticles() {
               </div>
             </div>
 
-            {/* Wave Speed Selector */}
             <div className="mt-3.5 space-y-1.5">
               <p className="text-[10px] font-medium tracking-[0.2em] text-slate-500 uppercase">
                 Motion
@@ -649,11 +601,8 @@ export default function CosmicParticles() {
                     <button
                       key={opt.key}
                       type="button"
-                      onClick={() => {
-                        portfolioAudio.click()
-                        setSettings((prev) => ({ ...prev, speed: opt.key }))
-                      }}
-                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-all ${
+                      onClick={() => setSettings((prev) => ({ ...prev, speed: opt.key }))}
+                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-colors ${
                         active
                           ? isLight
                             ? "border-sky-600/40 bg-sky-500/10 text-sky-900"
@@ -670,7 +619,6 @@ export default function CosmicParticles() {
               </div>
             </div>
 
-            {/* Starfield Density Selector */}
             <div className="mt-3.5 space-y-1.5">
               <p className="text-[10px] font-medium tracking-[0.2em] text-slate-500 uppercase">
                 Stars
@@ -682,11 +630,8 @@ export default function CosmicParticles() {
                     <button
                       key={opt.key}
                       type="button"
-                      onClick={() => {
-                        portfolioAudio.click()
-                        setSettings((prev) => ({ ...prev, stars: opt.key }))
-                      }}
-                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-all ${
+                      onClick={() => setSettings((prev) => ({ ...prev, stars: opt.key }))}
+                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-colors ${
                         active
                           ? isLight
                             ? "border-sky-600/40 bg-sky-500/10 text-sky-900"
@@ -705,20 +650,15 @@ export default function CosmicParticles() {
           </div>
         )}
 
-        {/* Trigger Pill Button */}
         <button
           type="button"
           aria-expanded={menuOpen}
           aria-label="Pengaturan efek Aurora"
-          onMouseEnter={() => portfolioAudio.hover()}
-          onClick={() => {
-            portfolioAudio.click()
-            setMenuOpen((prev) => !prev)
-          }}
-          className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[10px] font-semibold tracking-[0.22em] uppercase backdrop-blur-md transition-all ${
+          onClick={() => setMenuOpen((prev) => !prev)}
+          className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[10px] font-semibold tracking-[0.22em] uppercase backdrop-blur-md transition-colors ${
             isLight
-              ? "border-slate-300/90 bg-white/85 text-slate-700 shadow-[0_8px_24px_rgba(15,23,42,0.08)] hover:border-sky-600/45 hover:text-slate-950"
-              : "border-white/[0.14] bg-[#090b0f]/85 text-slate-200 shadow-[0_10px_28px_rgba(0,0,0,0.7)] hover:border-cyan-200/40 hover:text-white"
+              ? "border-slate-300/90 bg-white/90 text-slate-700 shadow-[0_8px_20px_rgba(15,23,42,0.08)] hover:border-sky-600/45 hover:text-slate-950"
+              : "border-white/[0.14] bg-[#090b0f]/90 text-slate-200 shadow-[0_10px_24px_rgba(0,0,0,0.65)] hover:border-cyan-200/40 hover:text-white"
           }`}
         >
           <SlidersHorizontal

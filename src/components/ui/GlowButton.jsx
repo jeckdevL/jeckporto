@@ -1,6 +1,5 @@
 import { useRef, useState } from "react"
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react"
-import { portfolioAudio } from "../../lib/portfolioAudio"
 import { useTheme } from "../../context/ThemeContext"
 
 const MAGNET_SPRING = { stiffness: 280, damping: 18, mass: 0.4 }
@@ -51,17 +50,12 @@ export default function GlowButton({
     magY.set(Math.max(-7, Math.min(7, offsetY * 0.22)))
   }
 
-  const handleMouseEnter = () => {
-    portfolioAudio.hover()
-  }
-
   const handleMouseLeave = () => {
     magX.set(0)
     magY.set(0)
   }
 
   const handlePointerDown = (e) => {
-    portfolioAudio.click()
     if (!reduceMotion && btnRef.current) {
       const rect = btnRef.current.getBoundingClientRect()
       const x = e.clientX - rect.left
@@ -101,7 +95,6 @@ export default function GlowButton({
   const motionProps = {
     ref: btnRef,
     onMouseMove: handleMouseMove,
-    onMouseEnter: handleMouseEnter,
     onMouseLeave: handleMouseLeave,
     onPointerDown: handlePointerDown,
     style: magneticEnabled ? { x: springX, y: springY } : undefined,

@@ -5,10 +5,21 @@ import Marquee from "../components/ui/Marquee"
 import { Reveal } from "../components/ui/Reveal"
 import TextScramble from "../components/ui/TextScramble"
 
+const DEFAULT_MARQUEE = [
+  "jeckdevl Studio",
+  "We build the new",
+  "We build the bright",
+  "Build · Explore · Innovate",
+]
+
 export default function Initiatives() {
-  const { initiatives = [] } = usePortfolio()
+  const { profile, initiatives = [] } = usePortfolio()
   const { isLight } = useTheme()
   const initiative = initiatives[0]
+  const marqueeItems =
+    Array.isArray(profile?.initiativesMarquee) && profile.initiativesMarquee.length > 0
+      ? profile.initiativesMarquee
+      : DEFAULT_MARQUEE
 
   return (
     <section
@@ -87,9 +98,7 @@ export default function Initiatives() {
       </div>
 
       <div className="relative z-10 mt-14 -mx-4 sm:mt-16 sm:-mx-5 md:-mx-8">
-        <Marquee
-          items={["jeckdevl Studio", "We build the new", "We build the bright", "Build · Explore · Innovate"]}
-        />
+        <Marquee items={marqueeItems} />
       </div>
     </section>
   )

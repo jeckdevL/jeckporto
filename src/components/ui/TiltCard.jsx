@@ -1,6 +1,5 @@
 import { useRef } from "react"
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react"
-import { portfolioAudio } from "../../lib/portfolioAudio"
 
 const SPRING_CONFIG = { stiffness: 260, damping: 22, mass: 0.6 }
 
@@ -52,9 +51,7 @@ export default function TiltCard({
   }
 
   const handleMouseEnter = (event) => {
-    if (!silent) {
-      portfolioAudio.hover()
-    }
+    void silent
     onMouseEnter?.(event)
   }
 

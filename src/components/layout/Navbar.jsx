@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react"
 import { motion, AnimatePresence, useScroll, useSpring } from "motion/react"
-import { Menu, X, Gamepad2, Volume2, VolumeX, Sun, Moon } from "lucide-react"
+import { Menu, X, Gamepad2, Sun, Moon } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
-import { portfolioAudio } from "../../lib/portfolioAudio"
 import { useTheme } from "../../context/ThemeContext"
+import { usePortfolio } from "../../context/PortfolioContext"
 
 const links = [
   { label: "Home", href: "#home", route: "/" },
@@ -18,11 +18,7 @@ function ThemeToggleButton({ isLight, onToggle }) {
   return (
     <button
       type="button"
-      onClick={() => {
-        portfolioAudio.click()
-        onToggle()
-      }}
-      onMouseEnter={() => portfolioAudio.hover()}
+      onClick={onToggle}
       aria-label={isLight ? "Aktifkan mode gelap" : "Aktifkan mode terang"}
       title={isLight ? "Switch to Dark Mode" : "Switch to Light Mode"}
       className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[10px] font-semibold tracking-wider uppercase transition-all duration-300 active:scale-95 sm:gap-2 sm:px-3 sm:text-[11px] ${
@@ -46,60 +42,14 @@ function ThemeToggleButton({ isLight, onToggle }) {
   )
 }
 
-function SoundToggleButton({ enabled, isLight, onToggle }) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      onMouseEnter={() => portfolioAudio.hover()}
-      aria-label={enabled ? "Matikan audio" : "Aktifkan audio"}
-      title={enabled ? "Audio: ON" : "Audio: OFF"}
-      className={`group flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[10px] font-semibold tracking-wider uppercase transition-all duration-300 active:scale-95 sm:gap-2 sm:px-3 sm:text-[11px] ${
-        enabled
-          ? isLight
-            ? "border-sky-500/40 bg-white/80 text-slate-900 shadow-[0_4px_16px_rgba(2,132,199,0.12)] hover:border-sky-600/60"
-            : "border-cyan-200/35 bg-white/[0.06] text-white shadow-[0_0_16px_rgba(165,243,252,0.16)] hover:border-cyan-200/60"
-          : isLight
-            ? "border-slate-300/80 bg-white/60 text-slate-500 hover:border-slate-400 hover:text-slate-900"
-            : "border-white/15 bg-white/[0.02] text-slate-400 hover:border-white/30 hover:text-white"
-      }`}
-    >
-      {enabled ? (
-        <>
-          <Volume2 size={14} className={isLight ? "text-sky-600" : "text-cyan-200"} />
-          <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
-            <span
-              className={`sound-bar h-full w-[2px] rounded-full ${isLight ? "bg-sky-600" : "bg-cyan-200"}`}
-              style={{ animationDelay: "0ms" }}
-            />
-            <span
-              className={`sound-bar h-full w-[2px] rounded-full ${isLight ? "bg-slate-800" : "bg-white"}`}
-              style={{ animationDelay: "180ms" }}
-            />
-            <span
-              className={`sound-bar h-full w-[2px] rounded-full ${isLight ? "bg-sky-600" : "bg-cyan-200"}`}
-              style={{ animationDelay: "320ms" }}
-            />
-          </span>
-          <span className="hidden sm:inline">Audio</span>
-        </>
-      ) : (
-        <>
-          <VolumeX size={14} />
-          <span className="hidden sm:inline">Mute</span>
-        </>
-      )}
-    </button>
-  )
-}
-
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [open, setOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("home")
-  const [soundEnabled, setSoundEnabled] = useState(() => portfolioAudio.isEnabled())
+  const [logoError, setLogoError] = useState(false)
   const { isLight, toggleTheme } = useTheme()
+  const { profile } = usePortfolio()
   const location = useLocation()
   const { scrollYProgress } = useScroll()
   const progress = useSpring(scrollYProgress, {
@@ -108,9 +58,12 @@ export default function Navbar() {
     restDelta: 0.001,
   })
 
+  const brandName = profile?.brandName || "jeckdevl"
+  const logoUrl = profile?.logoUrl || "/logo.png"
+
   useEffect(() => {
-    return portfolioAudio.subscribe((next) => setSoundEnabled(next))
-  }, [])
+    setLogoError(false)
+  }, [logoUrl])
 
   useEffect(() => {
     let lastScrollY = window.scrollY || 0
@@ -195,14 +148,6 @@ export default function Navbar() {
     }, delay)
   }
 
-  const handleToggleAudio = () => {
-    const next = !portfolioAudio.isEnabled()
-    portfolioAudio.setEnabled(next)
-    if (portfolioAudio.getTracks().length > 0) {
-      portfolioAudio.setBgmEnabled(next)
-    }
-  }
-
   return (
     <motion.header
       initial={{ y: -70, opacity: 0 }}
@@ -219,36 +164,34 @@ export default function Navbar() {
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-5 md:h-20 md:px-8">
         <Link
           to="/"
-          onClick={() => {
-            portfolioAudio.click()
-            setOpen(false)
-          }}
-          onMouseEnter={() => portfolioAudio.hover()}
+          onClick={() => setOpen(false)}
           className="flex items-center gap-2.5 sm:gap-3"
         >
           <div
-            className={`flex h-9 w-9 items-center justify-center rounded-lg border sm:h-10 sm:w-10 ${
+            className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg border font-display text-sm font-bold sm:h-10 sm:w-10 ${
               isLight
-                ? "border-slate-300/80 bg-white shadow-xs"
-                : "border-white/15 bg-white/5 shadow-[0_0_18px_rgba(255,255,255,0.08)]"
+                ? "border-slate-300/80 bg-white text-slate-900 shadow-xs"
+                : "border-white/15 bg-white/5 text-white shadow-[0_0_18px_rgba(255,255,255,0.08)]"
             }`}
           >
-            <img
-              src="/logo.png"
-              alt="jeckdevl logo"
-              className="h-8 w-8 object-contain sm:h-9 sm:w-9"
-              onError={(event) => {
-                event.currentTarget.style.display = "none"
-                event.currentTarget.parentElement.textContent = "J"
-              }}
-            />
+            {logoError ? (
+              <span>{(brandName[0] || "J").toUpperCase()}</span>
+            ) : (
+              <img
+                src={logoUrl}
+                alt={`${brandName} logo`}
+                className="h-8 w-8 object-contain sm:h-9 sm:w-9"
+                onError={() => setLogoError(true)}
+              />
+            )}
           </div>
           <span
             className={`font-display text-lg font-bold sm:text-xl ${
               isLight ? "text-slate-900" : "text-white"
             }`}
           >
-            jeckdevl<span className={isLight ? "text-sky-600" : "text-accent"}>.</span>
+            {brandName}
+            <span className={isLight ? "text-sky-600" : "text-accent"}>.</span>
           </span>
         </Link>
 
@@ -261,8 +204,6 @@ export default function Navbar() {
                 <Link
                   key={link.href}
                   to={link.href}
-                  onMouseEnter={() => portfolioAudio.hover()}
-                  onClick={() => portfolioAudio.click()}
                   className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${
                     active
                       ? isLight
@@ -283,9 +224,7 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 to={location.pathname === "/" ? link.href : `/${link.href}`}
-                onMouseEnter={() => portfolioAudio.hover()}
                 onClick={(event) => {
-                  portfolioAudio.click()
                   if (location.pathname === "/") event.preventDefault()
                   scrollToSection(link.href.slice(1))
                 }}
@@ -315,31 +254,16 @@ export default function Navbar() {
             )
           })}
 
-          <div className="flex items-center gap-2">
-            <ThemeToggleButton isLight={isLight} onToggle={toggleTheme} />
-            <SoundToggleButton
-              enabled={soundEnabled}
-              isLight={isLight}
-              onToggle={handleToggleAudio}
-            />
-          </div>
+          <ThemeToggleButton isLight={isLight} onToggle={toggleTheme} />
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 md:hidden">
           <ThemeToggleButton isLight={isLight} onToggle={toggleTheme} />
-          <SoundToggleButton
-            enabled={soundEnabled}
-            isLight={isLight}
-            onToggle={handleToggleAudio}
-          />
           <button
             type="button"
             aria-label={open ? "Tutup menu" : "Buka menu"}
             aria-expanded={open}
-            onClick={() => {
-              portfolioAudio.click()
-              setOpen(!open)
-            }}
+            onClick={() => setOpen(!open)}
             className={`rounded-lg p-2 ${
               isLight
                 ? "text-slate-900 active:bg-slate-200/70"
@@ -383,10 +307,7 @@ export default function Navbar() {
                     <Link
                       key={link.href}
                       to={link.href}
-                      onClick={() => {
-                        portfolioAudio.click()
-                        setOpen(false)
-                      }}
+                      onClick={() => setOpen(false)}
                       className={`flex items-center gap-2 rounded-lg px-3 py-3 text-sm ${
                         active
                           ? isLight
@@ -408,7 +329,6 @@ export default function Navbar() {
                     key={link.href}
                     to={location.pathname === "/" ? link.href : `/${link.href}`}
                     onClick={(event) => {
-                      portfolioAudio.click()
                       setOpen(false)
                       if (location.pathname === "/") {
                         event.preventDefault()

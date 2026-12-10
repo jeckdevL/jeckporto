@@ -5,6 +5,7 @@ import { AdminAuthProvider } from "./context/AdminAuthContext"
 import { ThemeProvider, useTheme } from "./context/ThemeContext"
 import ProtectedRoute from "./components/auth/ProtectedRoute"
 import Login from "./pages/Login"
+import ResetPassword from "./pages/ResetPassword"
 import Admin from "./pages/Admin"
 import { AnimatePresence, motion } from "motion/react"
 import Navbar from "./components/layout/Navbar"
@@ -12,10 +13,6 @@ import Footer from "./components/layout/Footer"
 import CosmicParticles from "./components/ui/CosmicParticles"
 import Home from "./pages/Home"
 import Projects from "./pages/Projects"
-import Games from "./pages/Games"
-import BlockBlast from "./pages/games/BlockBlast"
-import Ludo from "./pages/games/Ludo"
-import { portfolioAudio } from "./lib/portfolioAudio"
 import { initCursorDraw } from "./lib/cursorDraw"
 
 function ScrollToTop() {
@@ -30,19 +27,18 @@ function ScrollToTop() {
 }
 
 function GlobalFX() {
-  const { pathname } = useLocation()
-  if (pathname.startsWith("/games/")) return null
   return <CosmicParticles />
 }
 
 function AppChrome({ children }) {
   const { pathname } = useLocation()
   const { isLight } = useTheme()
-  const isAdminRoute = pathname === "/login" || pathname === "/admin"
+  const isAdminRoute =
+    pathname === "/login" || pathname === "/admin" || pathname === "/reset-password"
 
   return (
     <div
-      className={`relative min-h-screen overflow-x-clip transition-colors duration-500 ${
+      className={`relative flex min-h-screen flex-col overflow-x-clip transition-colors duration-500 ${
         isLight
           ? "bg-[#f6f7f9] text-slate-900"
           : "bg-background text-text-main"
@@ -50,7 +46,7 @@ function AppChrome({ children }) {
     >
       <GlobalFX />
       {!isAdminRoute && <Navbar />}
-      <div className="relative z-10">{children}</div>
+      <div className="relative z-10 flex-1">{children}</div>
       {!isAdminRoute && <Footer />}
     </div>
   )
@@ -121,7 +117,6 @@ function App() {
       konamiCode = konamiCode.slice(-10)
 
       if (konamiCode.join(",").toLowerCase() === konamiSequence.join(",").toLowerCase()) {
-        portfolioAudio.powerUp()
         setOverdrive(true)
 
         window.dispatchEvent(
@@ -173,10 +168,8 @@ function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/projects" element={<Projects />} />
-                <Route path="/games" element={<Games />} />
-                <Route path="/games/block-blast" element={<BlockBlast />} />
-                <Route path="/games/ludo" element={<Ludo />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
                 <Route
                   path="/admin"
                   element={

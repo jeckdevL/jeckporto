@@ -7,7 +7,7 @@ import TiltCard from "../components/ui/TiltCard"
 import { staggerItem } from "../lib/animations"
 
 export default function Projects() {
-  const { projects = [] } = usePortfolio()
+  const { profile, projects = [] } = usePortfolio()
   const { isLight } = useTheme()
   const projectList = projects
 
@@ -21,8 +21,11 @@ export default function Projects() {
           <SectionHeading
             index="03"
             eyebrow="Featured Projects"
-            title="Things I have built."
-            description="Kumpulan karya dari eksperimen AI, platform web, ERP, sampai aplikasi desktop."
+            title={profile?.projectsHeading || "Things I have built."}
+            description={
+              profile?.projectsDescription ||
+              "Kumpulan karya dari eksperimen AI, platform web, ERP, sampai aplikasi desktop."
+            }
           />
           <span
             className={`hidden pb-1 font-display text-xs tracking-[0.32em] uppercase md:block ${

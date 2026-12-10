@@ -19,7 +19,6 @@ import { useTheme } from "../context/ThemeContext"
 import GlowButton from "../components/ui/GlowButton"
 import TextScramble from "../components/ui/TextScramble"
 import TiltCard from "../components/ui/TiltCard"
-import { portfolioAudio } from "../lib/portfolioAudio"
 
 const orbitingTools = [
   {
@@ -100,7 +99,6 @@ export default function Hero() {
       }
     }
 
-    // Jika tema berubah saat section sedang terlihat, re-init agar warna Vanta ikut berganti
     destroyVanta()
     initVanta()
 
@@ -132,7 +130,6 @@ export default function Hero() {
 
   const scrollToIntro = (event) => {
     event.preventDefault()
-    portfolioAudio.click()
     const target = document.getElementById("intro")
     if (!target) return
     const top = target.getBoundingClientRect().top + window.scrollY - 24
@@ -181,7 +178,11 @@ export default function Hero() {
             }`}
           />
           <span className="truncate">
-            <TextScramble text="System Online · jeckdevl" trigger="mount" duration={900} />
+            <TextScramble
+              text={profile.heroStatusText || "System Online · jeckdevl"}
+              trigger="mount"
+              duration={900}
+            />
           </span>
         </motion.div>
 
@@ -197,7 +198,7 @@ export default function Hero() {
                 : "border-white/[0.12] bg-white/[0.03] text-slate-300"
             }`}
           >
-            Portfolio & Lab
+            {profile.heroBadge || "Portfolio & Lab"}
           </motion.span>
 
           <motion.h1
@@ -211,7 +212,7 @@ export default function Hero() {
                 : "text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.9)]"
             }`}
           >
-            jeckdevl
+            {profile.brandName || "jeckdevl"}
             <span className={isLight ? "text-sky-600" : "text-cyan-200/90"}>.</span>
           </motion.h1>
 
@@ -241,7 +242,6 @@ export default function Hero() {
         <motion.a
           href="#intro"
           aria-label="Scroll untuk melihat profil"
-          onMouseEnter={() => portfolioAudio.hover()}
           onClick={scrollToIntro}
           animate={reduceMotion ? {} : { y: [0, 6, 0] }}
           transition={{ duration: 2.2, repeat: Infinity }}
@@ -279,7 +279,7 @@ export default function Hero() {
                 isLight ? "bg-sky-600" : "bg-cyan-300/90"
               }`}
             />
-            Ready to Collaborate
+            {profile.heroCollabBadge || "Ready to Collaborate"}
           </motion.div>
 
           <motion.p
@@ -288,7 +288,7 @@ export default function Hero() {
               isLight ? "text-slate-700" : "text-slate-300"
             }`}
           >
-            Hi, I'm
+            {profile.heroGreeting || "Hi, I'm"}
           </motion.p>
 
           <motion.h2
@@ -343,8 +343,6 @@ export default function Hero() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="GitHub jeckdevl"
-              onMouseEnter={() => portfolioAudio.hover()}
-              onClick={() => portfolioAudio.click()}
               className={`transition-colors ${
                 isLight
                   ? "text-slate-600 hover:text-sky-700"
@@ -432,7 +430,7 @@ export default function Hero() {
                   size={12}
                   className={isLight ? "text-sky-600" : "text-cyan-200/80"}
                 />
-                <span>jeckdevl@workspace:~</span>
+                <span>{profile.heroTerminalUser || "jeckdevl@workspace:~"}</span>
               </div>
               <span
                 className={`rounded border px-1.5 py-0.5 font-mono text-[8px] font-semibold tracking-wider uppercase ${
@@ -482,7 +480,7 @@ export default function Hero() {
                     os:
                   </span>{" "}
                   <span className={isLight ? "text-slate-900" : "text-slate-100"}>
-                    "Kali Linux"
+                    "{profile.heroTerminalOs || "Kali Linux"}"
                   </span>
                   ,
                 </p>
@@ -491,7 +489,7 @@ export default function Hero() {
                     status:
                   </span>{" "}
                   <span className={isLight ? "text-sky-700" : "text-cyan-200/90"}>
-                    "Open for Projects"
+                    "{profile.heroTerminalStatus || "Open for Projects"}"
                   </span>
                 </p>
               </div>
