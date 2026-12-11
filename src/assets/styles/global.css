@@ -39,6 +39,12 @@ main > section {
   isolation: isolate;
 }
 
+/* Defer offscreen section layout/paint until scrolled near */
+main > section:not(:first-child) {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 650px;
+}
+
 footer {
   margin-top: 1rem;
 }
@@ -259,6 +265,22 @@ a:focus-visible {
 
 .tilt-depth-md {
   transform: translateZ(24px);
+}
+
+/* Mobile / touch GPU optimization */
+@media (max-width: 767px), (hover: none) {
+  .tilt-holo-card {
+    will-change: auto;
+  }
+
+  .gradient-text {
+    filter: none;
+  }
+
+  .spotlight-card::after,
+  .holo-sheen {
+    display: none;
+  }
 }
 
 /* Button shockwave & light sweep */

@@ -3,6 +3,7 @@ import { profile as local } from "../data/profile"
 import { supabase } from "../lib/supabase"
 
 const C = createContext(null)
+const CACHE_KEY = "jeckdevl_portfolio_cache_v1"
 
 const defaults = {
   brandName: "jeckdevl",
@@ -30,6 +31,28 @@ const defaults = {
   contactSubtext: "Turning ideas into reliable digital systems.",
   footerName: local.firstName || "Isman",
   footerText: "React & Motion",
+}
+
+function readPortfolioCache() {
+  if (typeof window === "undefined") return null
+  try {
+    const raw = window.localStorage.getItem(CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (parsed && parsed.profile) return parsed
+    return null
+  } catch {
+    return null
+  }
+}
+
+function writePortfolioCache(payload) {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.setItem(CACHE_KEY, JSON.stringify(payload))
+  } catch {
+    // Abaikan jika storage penuh atau diblokir
+  }
 }
 
 const groups = (rows) => {
@@ -166,12 +189,20 @@ const list = (value, fallback) => {
 }
 
 export function PortfolioProvider({ children }) {
-  const [profile, setProfile] = useState(local)
-  const [rawSkills, setRawSkills] = useState([])
-  const [profileRow, setProfileRow] = useState(null)
-  const [projects, setProjects] = useState([])
-  const [initiatives, setInitiatives] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [initialCache] = useState(() => readPortfolioCache())
+
+  const [profile, setProfile] = useState(
+    () => initialCache?.profile || { ...local, ...defaults }
+  )
+  const [rawSkills, setRawSkills] = useState(() => initialCache?.rawSkills || [])
+  const [profileRow, setProfileRow] = useState(() => initialCache?.profileRow || null)
+  const [projects, setProjects] = useState(
+    () => initialCache?.projects || local.projects || []
+  )
+  const [initiatives, setInitiatives] = useState(
+    () => initialCache?.initiatives || (local.initiative ? [local.initiative] : [])
+  )
+  const [loading, setLoading] = useState(() => !initialCache)
   const [error, setError] = useState(null)
 
   const load = useCallback(async () => {
@@ -204,7 +235,7 @@ export function PortfolioProvider({ children }) {
             .filter(Boolean)
         : []
 
-      setProfile({
+      const nextProfile = {
         ...local,
         ...defaults,
         skills: groups(skills),
@@ -248,9 +279,22 @@ export function PortfolioProvider({ children }) {
           marqueeList.length > 0 ? marqueeList : defaults.initiativesMarquee,
         footerName: row?.footer_name || row?.brand_name || defaults.footerName,
         footerText: row?.footer_text || defaults.footerText,
-      })
+      }
 
-      setError([s, p, pr, it].find((x) => x.error)?.error?.message || null)
+      setProfile(nextProfile)
+
+      const fetchError = [s, p, pr, it].find((x) => x.error)?.error?.message || null
+      setError(fetchError)
+
+      if (!fetchError) {
+        writePortfolioCache({
+          profile: nextProfile,
+          rawSkills: skills,
+          profileRow: row,
+          projects: ps,
+          initiatives: is,
+        })
+      }
     } catch (e) {
       setError(e.message)
     } finally {
