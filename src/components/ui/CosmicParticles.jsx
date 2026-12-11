@@ -153,11 +153,12 @@ export default function CosmicParticles() {
 
     let width = window.innerWidth
     let height = window.innerHeight
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    const isCompact = () => width < 768
+    let dpr = isCompact() ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)
     let rafId = 0
     let isVisible = !document.hidden
+    let lastFrameTime = 0
 
-    const isCompact = () => width < 768
     let particles = []
     const shockwaves = []
     const sparks = []
@@ -174,8 +175,8 @@ export default function CosmicParticles() {
     const getTargetCount = () => {
       const starMode = settingsRef.current.stars
       if (starMode === "off") return 0
-      if (starMode === "dense") return isCompact() ? 42 : 90
-      return isCompact() ? 22 : 48
+      if (starMode === "dense") return isCompact() ? 24 : 90
+      return isCompact() ? 12 : 48
     }
 
     const syncParticleCount = () => {
@@ -209,7 +210,7 @@ export default function CosmicParticles() {
     const resize = () => {
       width = window.innerWidth
       height = window.innerHeight
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      dpr = isCompact() ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = Math.floor(width * dpr)
       canvas.height = Math.floor(height * dpr)
       canvas.style.width = `${width}px`
@@ -234,7 +235,7 @@ export default function CosmicParticles() {
         color: light ? "2, 132, 199" : mega ? "165, 243, 252" : "255, 255, 255",
       })
 
-      const sparkCount = mega ? 26 : 8
+      const sparkCount = mega ? 20 : isCompact() ? 5 : 8
       for (let i = 0; i < sparkCount; i++) {
         const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.45
         const speed = (mega ? 3.2 : 1.5) + Math.random() * (mega ? 5.8 : 2.8)
@@ -286,9 +287,16 @@ export default function CosmicParticles() {
       }
     }
 
-    const render = () => {
+    const render = (now = 0) => {
       rafId = 0
       if (!isVisible) return
+
+      // Cap ~30fps on compact/mobile screens to keep potato phones smooth
+      if (isCompact() && now - lastFrameTime < 32) {
+        rafId = requestAnimationFrame(render)
+        return
+      }
+      lastFrameTime = now
 
       syncParticleCount()
       ctx.clearRect(0, 0, width, height)
@@ -403,8 +411,10 @@ export default function CosmicParticles() {
 
     resize()
     window.addEventListener("resize", resize)
-    window.addEventListener("pointermove", onPointerMove, { passive: true })
-    window.addEventListener("pointerleave", onPointerLeave)
+    if (!pointer.coarse) {
+      window.addEventListener("pointermove", onPointerMove, { passive: true })
+      window.addEventListener("pointerleave", onPointerLeave)
+    }
     window.addEventListener("pointerdown", onPointerDown, { passive: true })
     window.addEventListener("jeckdevl:shockwave", onCustomShockwave)
     document.addEventListener("visibilitychange", onVisibilityChange)
@@ -413,8 +423,10 @@ export default function CosmicParticles() {
       if (rafId) cancelAnimationFrame(rafId)
       wakeLoopRef.current = null
       window.removeEventListener("resize", resize)
-      window.removeEventListener("pointermove", onPointerMove)
-      window.removeEventListener("pointerleave", onPointerLeave)
+      if (!pointer.coarse) {
+        window.removeEventListener("pointermove", onPointerMove)
+        window.removeEventListener("pointerleave", onPointerLeave)
+      }
       window.removeEventListener("pointerdown", onPointerDown)
       window.removeEventListener("jeckdevl:shockwave", onCustomShockwave)
       document.removeEventListener("visibilitychange", onVisibilityChange)
@@ -458,11 +470,24 @@ export default function CosmicParticles() {
         />
       )}
 
-      {/* Layer 2: Lightweight Diagonal Polar Aurora Curtains + Horizon Reflection */}
+      {/* Layer 2A: Static Lightweight Aurora for Mobile (<768px, zero blur/animation GPU overhead) */}
       <div
         aria-hidden="true"
         data-no-cursor
-        className="pointer-events-none fixed inset-0 z-[2] overflow-hidden"
+        className="pointer-events-none fixed inset-0 z-[2] md:hidden"
+        style={{
+          background: `
+            radial-gradient(ellipse 85% 42% at 50% 0%, ${colors.c1} 0%, ${colors.c2} 42%, transparent 75%),
+            radial-gradient(ellipse 75% 24% at 50% 100%, ${colors.glow} 0%, transparent 72%)
+          `,
+        }}
+      />
+
+      {/* Layer 2B: Animated Polar Aurora Curtains for Desktop/Tablet (md+) */}
+      <div
+        aria-hidden="true"
+        data-no-cursor
+        className="pointer-events-none fixed inset-0 z-[2] hidden overflow-hidden md:block"
       >
         <div
           className="absolute -top-28 left-1/2 h-[48vh] w-[115vw] -translate-x-1/2 rounded-full blur-[72px] will-change-transform"

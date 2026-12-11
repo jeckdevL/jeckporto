@@ -65,6 +65,9 @@ function App() {
   const [overdrive, setOverdrive] = useState(false)
 
   useEffect(() => {
+    const hasFinePointer = window.matchMedia?.("(pointer: fine)").matches
+    const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    if (!hasFinePointer || prefersReduced) return undefined
     return initCursorDraw()
   }, [])
 
