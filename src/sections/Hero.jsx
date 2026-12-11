@@ -1,7 +1,5 @@
 import { useEffect, useRef } from "react"
 import { motion, useReducedMotion } from "motion/react"
-import * as THREE from "three"
-import NET from "vanta/dist/vanta.net.min"
 import {
   Mail,
   ChevronDown,
@@ -68,25 +66,49 @@ export default function Hero() {
     const vantaEl = vantaRef.current
     if (!container || !vantaEl || reduceMotion) return
 
+    const isDesktop =
+      window.innerWidth >= 768 &&
+      (window.matchMedia?.("(pointer: fine)").matches ?? true)
+    if (!isDesktop) return
+
+    let cancelled = false
+    let inView = true
+    let loadedModules = null
+
     const destroyVanta = () => {
       if (!vantaEffectRef.current) return
       vantaEffectRef.current.destroy()
       vantaEffectRef.current = null
     }
 
-    const initVanta = () => {
+    const initVanta = async () => {
+      if (cancelled || !inView || document.hidden) return
       if (vantaEffectRef.current || !vantaRef.current) return
+
       try {
-        vantaEffectRef.current = NET({
+        if (!loadedModules) {
+          const [threeMod, vantaMod] = await Promise.all([
+            import("three"),
+            import("vanta/dist/vanta.net.min"),
+          ])
+          loadedModules = {
+            THREE: threeMod.default || threeMod,
+            NET: vantaMod.default || vantaMod,
+          }
+        }
+
+        if (cancelled || !inView || document.hidden || !vantaRef.current) return
+        if (vantaEffectRef.current) return
+
+        vantaEffectRef.current = loadedModules.NET({
           el: vantaRef.current,
-          THREE,
+          THREE: loadedModules.THREE,
           mouseControls: true,
-          touchControls: true,
+          touchControls: false,
           gyroControls: false,
           minHeight: 200.0,
           minWidth: 200.0,
           scale: 1.0,
-          scaleMobile: 1.35,
           color: isLight ? 0x0284c7 : 0x67e8f9,
           backgroundColor: isLight ? 0xf6f7f9 : 0x050505,
           points: 9.0,
@@ -99,12 +121,12 @@ export default function Hero() {
       }
     }
 
-    destroyVanta()
     initVanta()
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        inView = entry.isIntersecting
+        if (inView) {
           initVanta()
         } else {
           destroyVanta()
@@ -113,10 +135,21 @@ export default function Hero() {
       { threshold: 0.02 }
     )
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        destroyVanta()
+      } else if (inView) {
+        initVanta()
+      }
+    }
+
     observer.observe(container)
+    document.addEventListener("visibilitychange", onVisibilityChange)
 
     return () => {
+      cancelled = true
       observer.disconnect()
+      document.removeEventListener("visibilitychange", onVisibilityChange)
       destroyVanta()
     }
   }, [reduceMotion, isLight])
@@ -142,7 +175,7 @@ export default function Hero() {
       id="home"
       className="relative overflow-x-clip bg-transparent"
     >
-      {/* Vanta.js NET Canvas Layer with seamless fade into intro */}
+      {/* Vanta.js NET Canvas Layer with seamless fade into intro (Desktop only) */}
       <div
         aria-hidden="true"
         style={{
@@ -153,7 +186,7 @@ export default function Hero() {
             ? "linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.2) 48%, rgba(0,0,0,0) 84%)"
             : "linear-gradient(to bottom, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.42) 48%, rgba(0,0,0,0) 84%)",
         }}
-        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[112svh]"
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 hidden h-[112svh] md:block"
       >
         <div ref={vantaRef} className="h-full w-full" />
       </div>
