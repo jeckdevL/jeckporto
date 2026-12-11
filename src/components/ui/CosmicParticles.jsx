@@ -21,46 +21,46 @@ const AURORA_PRESETS = {
   emerald: {
     label: "Emerald & Cyan",
     dark: {
-      c1: "rgba(16, 185, 129, 0.30)",
-      c2: "rgba(45, 212, 191, 0.24)",
-      c3: "rgba(34, 211, 238, 0.16)",
+      c1: "rgba(16, 185, 129, 0.28)",
+      c2: "rgba(45, 212, 191, 0.20)",
+      c3: "rgba(34, 211, 238, 0.14)",
       glow: "rgba(52, 211, 153, 0.14)",
     },
     light: {
-      c1: "rgba(16, 185, 129, 0.22)",
-      c2: "rgba(14, 165, 233, 0.20)",
-      c3: "rgba(45, 212, 191, 0.15)",
+      c1: "rgba(16, 185, 129, 0.20)",
+      c2: "rgba(14, 165, 233, 0.18)",
+      c3: "rgba(45, 212, 191, 0.14)",
       glow: "rgba(16, 185, 129, 0.12)",
     },
   },
   cyber: {
     label: "Cyber Indigo",
     dark: {
-      c1: "rgba(34, 211, 238, 0.30)",
-      c2: "rgba(99, 102, 241, 0.24)",
-      c3: "rgba(56, 189, 248, 0.18)",
+      c1: "rgba(34, 211, 238, 0.28)",
+      c2: "rgba(99, 102, 241, 0.22)",
+      c3: "rgba(56, 189, 248, 0.16)",
       glow: "rgba(56, 189, 248, 0.14)",
     },
     light: {
-      c1: "rgba(2, 132, 199, 0.22)",
-      c2: "rgba(99, 102, 241, 0.16)",
-      c3: "rgba(14, 165, 233, 0.18)",
+      c1: "rgba(2, 132, 199, 0.20)",
+      c2: "rgba(99, 102, 241, 0.15)",
+      c3: "rgba(14, 165, 233, 0.16)",
       glow: "rgba(14, 165, 233, 0.12)",
     },
   },
   prism: {
     label: "Daylight Prism",
     dark: {
-      c1: "rgba(45, 212, 191, 0.24)",
-      c2: "rgba(167, 139, 250, 0.20)",
-      c3: "rgba(56, 189, 248, 0.20)",
+      c1: "rgba(45, 212, 191, 0.22)",
+      c2: "rgba(167, 139, 250, 0.18)",
+      c3: "rgba(56, 189, 248, 0.18)",
       glow: "rgba(167, 139, 250, 0.12)",
     },
     light: {
-      c1: "rgba(56, 189, 248, 0.22)",
-      c2: "rgba(45, 212, 191, 0.20)",
-      c3: "rgba(129, 140, 248, 0.16)",
-      glow: "rgba(56, 189, 248, 0.13)",
+      c1: "rgba(56, 189, 248, 0.20)",
+      c2: "rgba(45, 212, 191, 0.18)",
+      c3: "rgba(129, 140, 248, 0.15)",
+      glow: "rgba(56, 189, 248, 0.12)",
     },
   },
 }
@@ -175,8 +175,8 @@ export default function CosmicParticles() {
     const getTargetCount = () => {
       const starMode = settingsRef.current.stars
       if (starMode === "off") return 0
-      if (starMode === "dense") return isCompact() ? 24 : 90
-      return isCompact() ? 12 : 48
+      if (starMode === "dense") return isCompact() ? 24 : 75
+      return isCompact() ? 12 : 40
     }
 
     const syncParticleCount = () => {
@@ -291,8 +291,8 @@ export default function CosmicParticles() {
       rafId = 0
       if (!isVisible) return
 
-      // Cap ~30fps on compact/mobile screens to keep potato phones smooth
-      if (isCompact() && now - lastFrameTime < 32) {
+      const minInterval = isCompact() ? 32 : 22
+      if (now - lastFrameTime < minInterval) {
         rafId = requestAnimationFrame(render)
         return
       }
@@ -444,18 +444,18 @@ export default function CosmicParticles() {
       <style>{`
         @keyframes jeck-aurora-sweep-1 {
           0%, 100% {
-            transform: translate3d(-3%, -2%, 0) rotate(-18deg) skewX(-12deg);
+            transform: translate3d(-3%, -2%, 0) rotate(-14deg);
           }
           50% {
-            transform: translate3d(4%, 2%, 0) rotate(-15deg) skewX(-8deg);
+            transform: translate3d(4%, 2%, 0) rotate(-11deg);
           }
         }
         @keyframes jeck-aurora-sweep-2 {
           0%, 100% {
-            transform: translate3d(3%, 2%, 0) rotate(-21deg) skewX(-9deg);
+            transform: translate3d(3%, 2%, 0) rotate(-18deg);
           }
           50% {
-            transform: translate3d(-4%, -2%, 0) rotate(-17deg) skewX(-14deg);
+            transform: translate3d(-4%, -2%, 0) rotate(-14deg);
           }
         }
       `}</style>
@@ -470,7 +470,7 @@ export default function CosmicParticles() {
         />
       )}
 
-      {/* Layer 2A: Static Lightweight Aurora for Mobile (<768px, zero blur/animation GPU overhead) */}
+      {/* Layer 2A: Static Lightweight Aurora for Mobile (<768px) */}
       <div
         aria-hidden="true"
         data-no-cursor
@@ -483,48 +483,33 @@ export default function CosmicParticles() {
         }}
       />
 
-      {/* Layer 2B: Animated Polar Aurora Curtains for Desktop/Tablet (md+) */}
+      {/* Layer 2B: Lightweight Animated Polar Aurora for Desktop/Tablet (no filter:blur GPU bottleneck) */}
       <div
         aria-hidden="true"
         data-no-cursor
         className="pointer-events-none fixed inset-0 z-[2] hidden overflow-hidden md:block"
       >
         <div
-          className="absolute -top-28 left-1/2 h-[48vh] w-[115vw] -translate-x-1/2 rounded-full blur-[72px] will-change-transform"
+          className="absolute -top-24 left-1/2 h-[48vh] w-[115vw] -translate-x-1/2"
           style={{
-            background: `radial-gradient(ellipse at center, ${colors.glow} 0%, transparent 72%)`,
+            background: `radial-gradient(ellipse 72% 65% at 50% 35%, ${colors.glow} 0%, transparent 74%)`,
           }}
         />
 
         <div
-          className="absolute -top-[14%] -left-[10%] h-[66vh] w-[118vw] blur-[36px] will-change-transform"
+          className="absolute -top-[16%] -left-[10%] h-[68vh] w-[118vw] will-change-transform"
           style={{
-            background: `linear-gradient(180deg, transparent 0%, ${colors.c1} 36%, ${colors.c2} 65%, transparent 100%)`,
-            WebkitMaskImage:
-              "radial-gradient(ellipse 82% 68% at 52% 45%, rgba(0,0,0,0.92) 15%, rgba(0,0,0,0.3) 62%, transparent 88%)",
-            maskImage:
-              "radial-gradient(ellipse 82% 68% at 52% 45%, rgba(0,0,0,0.92) 15%, rgba(0,0,0,0.3) 62%, transparent 88%)",
+            background: `radial-gradient(ellipse 68% 54% at 48% 46%, ${colors.c1} 0%, ${colors.c2} 42%, transparent 74%)`,
             animation: isPaused
               ? "none"
               : `jeck-aurora-sweep-1 ${speedConfig.duration}s ease-in-out infinite`,
           }}
-        >
-          <div
-            className="h-full w-full opacity-55"
-            style={{
-              backgroundImage: `repeating-linear-gradient(96deg, transparent 0px, transparent 22px, ${colors.c3} 32px, transparent 48px, ${colors.c1} 64px, transparent 86px)`,
-            }}
-          />
-        </div>
+        />
 
         <div
-          className="absolute top-[8%] -right-[12%] h-[58vh] w-[114vw] blur-[42px] will-change-transform"
+          className="absolute top-[6%] -right-[12%] h-[60vh] w-[114vw] will-change-transform"
           style={{
-            background: `linear-gradient(180deg, transparent 0%, ${colors.c3} 42%, ${colors.c1} 74%, transparent 100%)`,
-            WebkitMaskImage:
-              "radial-gradient(ellipse 78% 64% at 48% 50%, rgba(0,0,0,0.88) 12%, rgba(0,0,0,0.28) 60%, transparent 86%)",
-            maskImage:
-              "radial-gradient(ellipse 78% 64% at 48% 50%, rgba(0,0,0,0.88) 12%, rgba(0,0,0,0.28) 60%, transparent 86%)",
+            background: `radial-gradient(ellipse 64% 52% at 52% 48%, ${colors.c3} 0%, ${colors.c1} 45%, transparent 74%)`,
             animation: isPaused
               ? "none"
               : `jeck-aurora-sweep-2 ${Math.round(speedConfig.duration * 1.25)}s ease-in-out infinite`,
@@ -532,9 +517,9 @@ export default function CosmicParticles() {
         />
 
         <div
-          className="absolute inset-x-0 bottom-0 h-[18vh] blur-[38px]"
+          className="absolute inset-x-0 bottom-0 h-[18vh]"
           style={{
-            background: `linear-gradient(to top, ${colors.glow} 0%, ${colors.c2} 28%, transparent 100%)`,
+            background: `linear-gradient(to top, ${colors.glow} 0%, ${colors.c2} 22%, transparent 75%)`,
             opacity: isLight ? 0.5 : 0.65,
           }}
         />

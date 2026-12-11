@@ -113,7 +113,7 @@ function measureTextLines(el, box) {
   }));
 }
 
-function measureGlyphEdges(el, maxChars = 420) {
+function measureGlyphEdges(el, maxChars = 120) {
   if ((el.textContent || "").length > maxChars) return null;
 
   const box = el.getBoundingClientRect();
@@ -258,7 +258,6 @@ export function initCursorDraw(userConfig = {}) {
   let resizeTimer = 0;
   let scanTimer = 0;
   let settleTimer = 0;
-  let scrollCheck = 0;
   let lastViewportWidth = window.innerWidth;
 
   function classify(el) {
@@ -512,7 +511,6 @@ export function initCursorDraw(userConfig = {}) {
       lastClip: null,
       boot: null,
       locked: false,
-      nextMeasure: 0,
       finishStart: 0,
       finishFrom: 0,
     };
@@ -872,16 +870,6 @@ export function initCursorDraw(userConfig = {}) {
         }
 
         if (
-          item.kind === "text" &&
-          progress > 0.001 &&
-          progress < 0.999 &&
-          now >= item.nextMeasure
-        ) {
-          item.nextMeasure = now + config.remeasureInterval;
-          measureItem(item);
-        }
-
-        if (
           item.needsApply ||
           Math.abs(progress - item.p) > 0.0015 ||
           (progress === 0 && item.p !== 0) ||
@@ -1033,15 +1021,6 @@ export function initCursorDraw(userConfig = {}) {
       settleTimer = 0;
       if (!destroyed) finishVisibleItems();
     }, 320);
-
-    scrollCheck += 1;
-    if (scrollCheck % 30 === 0) {
-      const prevHeight = stage.offsetHeight;
-      syncStageSize();
-      if (Math.abs(stage.offsetHeight - prevHeight) > 2) {
-        remeasureAll();
-      }
-    }
   }
 
   function onResize() {
@@ -1064,14 +1043,20 @@ export function initCursorDraw(userConfig = {}) {
   window.addEventListener("resize", onResize);
   window.addEventListener("orientationchange", onOrientationChange);
 
-  const mo = new MutationObserver(() => {
+  const mo = new MutationObserver((mutations) => {
+    const hasRelevantMutation = mutations.some((m) => {
+      const target = m.target instanceof Element ? m.target : m.target?.parentElement;
+      return target && !target.closest(".cd-draw-stage, [data-no-cursor]");
+    });
+    if (!hasRelevantMutation) return;
+
     if (scanTimer) window.clearTimeout(scanTimer);
     scanTimer = window.setTimeout(() => {
       scanTimer = 0;
       if (destroyed) return;
       scan();
       schedule();
-    }, 280);
+    }, 320);
   });
 
   mo.observe(doc.body, { childList: true, subtree: true });
