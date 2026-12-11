@@ -944,6 +944,9 @@ export function initCursorDraw(userConfig = {}) {
       if (item.p <= 0.002 || item.p >= 0.999) continue;
       if (!isOnScreen(item, scrollY, viewportHeight)) continue;
 
+      if (item.kind === "text") {
+        measureItem(item);
+      }
       item.finishStart = now;
       item.finishFrom = item.p;
     }
@@ -1044,22 +1047,56 @@ export function initCursorDraw(userConfig = {}) {
   window.addEventListener("orientationchange", onOrientationChange);
 
   const mo = new MutationObserver((mutations) => {
-    const hasRelevantMutation = mutations.some((m) => {
+    const dirtyItems = new Set();
+    let hasRelevantMutation = false;
+
+    for (const m of mutations) {
       const target = m.target instanceof Element ? m.target : m.target?.parentElement;
-      return target && !target.closest(".cd-draw-stage, [data-no-cursor]");
-    });
+      if (!target || target.closest(".cd-draw-stage, [data-no-cursor]")) continue;
+      hasRelevantMutation = true;
+
+      let cursor = target;
+      while (cursor && cursor !== doc.body) {
+        const existing = itemMap.get(cursor);
+        if (existing) {
+          dirtyItems.add(existing);
+          break;
+        }
+        cursor = cursor.parentElement;
+      }
+    }
+
     if (!hasRelevantMutation) return;
 
     if (scanTimer) window.clearTimeout(scanTimer);
     scanTimer = window.setTimeout(() => {
       scanTimer = 0;
       if (destroyed) return;
+      for (const item of dirtyItems) {
+        if (item.el.isConnected && !item.disabled) {
+          item.glyphEdges = null;
+          item.glyphTried = false;
+          measureItem(item);
+        }
+      }
       scan();
       schedule();
-    }, 320);
+    }, 240);
   });
 
-  mo.observe(doc.body, { childList: true, subtree: true });
+  mo.observe(doc.body, { childList: true, subtree: true, characterData: true });
+
+  let ro = null;
+  if (typeof ResizeObserver === "function") {
+    ro = new ResizeObserver(() => {
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        resizeTimer = 0;
+        remeasureAll({ resetText: true });
+      }, 200);
+    });
+    doc.querySelectorAll(config.rootSelector).forEach((el) => ro.observe(el));
+  }
 
   let fontsSettled = false;
   if (doc.fonts && typeof doc.fonts.ready === "object") {
@@ -1092,6 +1129,7 @@ export function initCursorDraw(userConfig = {}) {
     }
 
     mo.disconnect();
+    if (ro) ro.disconnect();
 
     for (const item of items) {
       item.el.style.clipPath = "";
