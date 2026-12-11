@@ -1,19 +1,28 @@
-import { useEffect, useState } from "react"
+import { Suspense, lazy, useEffect, useState } from "react"
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom"
 import { PortfolioProvider } from "./context/PortfolioContext"
 import { AdminAuthProvider } from "./context/AdminAuthContext"
 import { ThemeProvider, useTheme } from "./context/ThemeContext"
 import ProtectedRoute from "./components/auth/ProtectedRoute"
-import Login from "./pages/Login"
-import ResetPassword from "./pages/ResetPassword"
-import Admin from "./pages/Admin"
 import { AnimatePresence, motion } from "motion/react"
 import Navbar from "./components/layout/Navbar"
 import Footer from "./components/layout/Footer"
 import CosmicParticles from "./components/ui/CosmicParticles"
 import Home from "./pages/Home"
-import Projects from "./pages/Projects"
 import { initCursorDraw } from "./lib/cursorDraw"
+
+const Projects = lazy(() => import("./pages/Projects"))
+const Login = lazy(() => import("./pages/Login"))
+const ResetPassword = lazy(() => import("./pages/ResetPassword"))
+const Admin = lazy(() => import("./pages/Admin"))
+
+function PageFallback() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center text-xs tracking-widest text-slate-400 uppercase">
+      Memuat halaman...
+    </div>
+  )
+}
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -165,20 +174,22 @@ function App() {
                 )}
               </AnimatePresence>
 
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/projects" element={<Projects />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/reset-password" element={<ResetPassword />} />
-                <Route
-                  path="/admin"
-                  element={
-                    <ProtectedRoute>
-                      <Admin />
-                    </ProtectedRoute>
-                  }
-                />
-              </Routes>
+              <Suspense fallback={<PageFallback />}>
+                <Routes>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/projects" element={<Projects />} />
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/reset-password" element={<ResetPassword />} />
+                  <Route
+                    path="/admin"
+                    element={
+                      <ProtectedRoute>
+                        <Admin />
+                      </ProtectedRoute>
+                    }
+                  />
+                </Routes>
+              </Suspense>
             </AppChrome>
           </PortfolioProvider>
         </AdminAuthProvider>
